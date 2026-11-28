@@ -13,10 +13,12 @@
   import CookbookPage from './routes/CookbookPage.svelte';
   import Shopping from './routes/Shopping.svelte';
   import PlanPage from './routes/PlanPage.svelte';
+  import PastePrompt from './components/PastePrompt.svelte';
   import SettingsPage from './routes/SettingsPage.svelte';
   import PrintPage from './routes/PrintPage.svelte';
   import PublicPage from './routes/PublicPage.svelte';
   import ReadPage from './routes/ReadPage.svelte';
+  import CookMode from './routes/CookMode.svelte';
   import { app, dismiss, isPublicPath, openAdd, toasts, go } from './lib/state.svelte';
   import { BookOpen, CalendarDays, Plus, Settings, ShoppingBasket, Utensils } from './lib/icons';
 
@@ -56,6 +58,8 @@
   <Login />
 {:else if seg[0] === 'books' && seg[2] === 'read'}
   {#key idOf(seg[1])}<ReadPage id={idOf(seg[1])} />{/key}
+{:else if seg[0] === 'r' && seg[2] === 'cook'}
+  {#key idOf(seg[1])}<CookMode id={idOf(seg[1])} />{/key}
 {:else if printing}
   <PrintPage kind={seg[0] === 'books' ? 'cookbook' : 'recipe'} id={idOf(seg[1])} />
 {:else}
@@ -107,6 +111,7 @@
     </nav>
     <TimerDock />
     <AddSheet />
+    <PastePrompt />
   </div>
 {/if}
 

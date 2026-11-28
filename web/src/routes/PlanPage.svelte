@@ -6,7 +6,8 @@
   import Sheet from '../components/Sheet.svelte';
   import { put } from '../lib/api';
   import { formatNumber } from '../lib/ingredients';
-  import { addDays, iso, loadPlan, mealLabel, MEALS, parseDay, shopFor, weekStart, type Meal, type PlanEntry } from '../lib/plan';
+  import { addDays, iso, loadPlan, mealLabel, MEALS, parseDay, shopFor, shopState, weekStart, type Meal, type PlanEntry } from '../lib/plan';
+  import { live } from '../lib/live.svelte';
   import { app, go, oops, prefs, recipePath, toast } from '../lib/state.svelte';
   import { CalendarDays, Check, ChevronLeft, ChevronRight, ListPlus, Plus, ShoppingBasket, StickyNote } from '../lib/icons';
 
@@ -64,6 +65,9 @@
   }
   $effect(() => {
     from;
+    // Another phone changed the plan or the shopping list: what is on the list shows here too.
+    live.plan;
+    live.shopping;
     load();
   });
   function week(d: number) {
@@ -102,16 +106,23 @@
   }
 
   function openShop() {
-    shopPick = Object.fromEntries(planned.map((e) => [e.id, e.day >= todayIso]));
-    if (!Object.values(shopPick).some(Boolean)) shopPick = Object.fromEntries(planned.map((e) => [e.id, true]));
+    // Meals already on the list start unticked; meals whose servings changed start ticked, to update them.
+    shopPick = Object.fromEntries(planned.map((e) => [e.id, shopState(e) !== 'listed' && (e.day >= todayIso || shopState(e) === 'changed')]));
     shopping = true;
   }
+  const picked = $derived(planned.filter((e) => shopPick[e.id]));
+  const shopLabel = $derived.by(() => {
+    const add = picked.filter((e) => shopState(e) === 'new').length;
+    const upd = picked.length - add;
+    return [add && `Add ${add}`, upd && `${add ? 'update' : 'Update'} ${upd}`].filter(Boolean).join(', ');
+  });
   async function shop() {
     busy = true;
     try {
-      const n = await shopFor(planned.filter((e) => shopPick[e.id]), pf.flour);
+      const n = await shopFor(picked, pf.flour);
       shopping = false;
-      toast(`${n} ingredient${n === 1 ? '' : 's'} added to your shopping list`, { action: { label: 'View', run: () => go('/list') } });
+      await load();
+      toast(`${n} ingredient${n === 1 ? '' : 's'} on your shopping list`, { action: { label: 'View', run: () => go('/list') } });
     } catch (e) {
       oops(e);
     } finally {
@@ -136,7 +147,7 @@
     {#if c}
       <div class="ph"><Photo image={c.image} color={c.color} title={c.title} tags={c.tags} /></div>
       <div class="words">
-        <span class="what">{mealLabel(e.meal)}{e.servings ? ` · ${formatNumber(e.servings, true)} servings` : ''}</span>
+        <span class="what">{mealLabel(e.meal)}{e.servings ? ` · ${formatNumber(e.servings, true)} servings` : ''}{#if shopState(e) === 'listed'}<span class="onlist" title="On the shopping list"><ShoppingBasket /></span>{/if}</span>
         <b>{c.title}</b>
       </div>
     {:else}
@@ -206,10 +217,12 @@
         <button class="pickrow" onclick={() => (shopPick[e.id] = !shopPick[e.id])} aria-pressed={!!shopPick[e.id]}>
           <span class="box" class:checked={shopPick[e.id]}><Check /></span>
           <span class="grow"><b>{c.title}</b><small>{parseDay(e.day).toLocaleDateString(undefined, { weekday: 'long' })} · {mealLabel(e.meal)}{e.servings ? ` · ${formatNumber(e.servings, true)} servings` : ''}</small></span>
+          {#if shopState(e) === 'listed'}<span class="state">On the list</span>{:else if shopState(e) === 'changed'}<span class="state warn">Servings changed</span>{/if}
         </button>
       {/each}
     </div>
-    <button class="btn primary" disabled={busy || !Object.values(shopPick).some(Boolean)} onclick={shop}><ShoppingBasket />Add {Object.values(shopPick).filter(Boolean).length} to the shopping list</button>
+    {#if picked.some((e) => shopState(e) !== 'new')}<p class="hint">Meals already on the list have their unticked lines replaced, so nothing is added twice.</p>{/if}
+    <button class="btn primary" disabled={busy || !picked.length} onclick={shop}><ShoppingBasket />{#if shopLabel}{shopLabel} on the shopping list{:else if planned.every((e) => shopState(e) === 'listed')}Everything is on the list{:else}Pick the meals to shop for{/if}</button>
   </div>
 </Sheet>
 
@@ -238,6 +251,10 @@
   .words { display: grid; gap: 2px; padding: 8px 10px 10px; }
   .what { display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
   .what :global(svg) { width: 12px; height: 12px; }
+  .onlist { display: inline-flex; margin-left: auto; color: var(--bay); }
+  .what { width: 100%; }
+  .state { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--wash); color: var(--bay); font-size: 0.74rem; font-weight: 700; }
+  .state.warn { background: var(--butter-soft); color: var(--ink-2); }
   .words b { font: 600 0.98rem/1.22 var(--serif); text-wrap: balance; }
   .add { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 10px; color: var(--ink-3); font-size: 0.85rem; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--line); border: 0; transition: color 0.15s, box-shadow 0.15s, background 0.15s; }
   .add :global(svg) { width: 16px; height: 16px; }

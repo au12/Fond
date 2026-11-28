@@ -5,6 +5,7 @@
   import { ApiError, api, del, post } from '../lib/api';
   import { app, go, loadRecipes, recipePath, toast } from '../lib/state.svelte';
   import { Camera, ClipboardPaste, FileText, Link, Pencil } from '../lib/icons';
+  import { canReadClipboard, copiedLink } from '../lib/clipboard';
 
   type Mode = 'menu' | 'working' | 'done' | 'text' | 'failed' | 'duplicate';
   let mode = $state<Mode>('menu');
@@ -101,11 +102,19 @@
   }
 
   async function paste() {
-    try {
-      url = (await navigator.clipboard.readText()).trim();
-    } catch {
-      toast('Fond isn’t allowed to read the clipboard here. Paste with your keyboard instead.');
+    const link = await copiedLink();
+    if (link) url = link;
+    else toast('There’s no link on the clipboard to paste.');
+  }
+  /** One tap: read the copied link and save it straight away. */
+  async function saveCopied() {
+    const link = await copiedLink();
+    if (!link) {
+      toast('There’s no link on the clipboard. In Safari, tap Share, then Copy, and come back.');
+      return;
     }
+    url = link;
+    importLink();
   }
 
   function startBlank(params: Record<string, string> = {}) {
@@ -117,6 +126,12 @@
 
 <Sheet bind:open={app.adding} title={mode === 'menu' ? 'Add a recipe' : mode === 'text' ? 'Paste a recipe' : ''}>
   {#if mode === 'menu'}
+    {#if canReadClipboard()}
+      <button class="copied" onclick={saveCopied}>
+        <ClipboardPaste />
+        <span><b>Save the link you copied</b><small>Copy a recipe’s link in Safari or any app, then tap here.</small></span>
+      </button>
+    {/if}
     <form class="stack" onsubmit={(e) => { e.preventDefault(); importLink(); }}>
       <label class="field">
         <span>From a link</span>
@@ -172,6 +187,12 @@
 </Sheet>
 
 <style>
+  .copied { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 18px; padding: 14px 16px; border-radius: var(--r-l); text-align: left; background: var(--wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bay) 25%, transparent); transition: background 0.15s, transform 0.15s; }
+  .copied:active { transform: scale(0.985); }
+  .copied > :global(svg) { width: 26px; height: 26px; color: var(--bay); flex: none; }
+  .copied span { display: grid; gap: 2px; }
+  .copied b { font: 600 1.05rem/1.2 var(--serif); }
+  .copied small { font-size: 0.82rem; color: var(--ink-2); }
   .linkrow { position: relative; display: flex; align-items: center; }
   .linkrow > :global(svg) { position: absolute; left: 13px; width: 18px; height: 18px; color: var(--ink-3); pointer-events: none; }
   .linkrow .input { padding-left: 40px; height: 48px; }

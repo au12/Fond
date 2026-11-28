@@ -8,7 +8,7 @@ import {
   type Parsed, type System, type WeighOptions,
 } from './ingredients';
 
-export interface ShopItem { id: number; text: string; checked: boolean; recipeId: number | null; recipeTitle: string; group: string }
+export interface ShopItem { id: number; text: string; checked: boolean; recipeId: number | null; recipeTitle: string; group: string; planId?: number | null }
 
 export interface ShopLine {
   key: string;

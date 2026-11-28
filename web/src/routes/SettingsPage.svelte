@@ -1,13 +1,14 @@
 <script lang="ts">
   import ResolveSheet from '../components/ResolveSheet.svelte';
   import TwoFactor from '../components/TwoFactor.svelte';
+  import { copyLater } from '../lib/clipboard';
   import { api, del, get, post, put } from '../lib/api';
   import { allFoods, foodById, type Rule } from '../lib/foods';
   import { lookup, parseIngredient, show } from '../lib/ingredients';
   import { dict, ensureFoods, removeRule, saveRule } from '../lib/weigh.svelte';
   import { app, go, loadCookbooks, loadRecipes, logout, oops, prefs, savePrefs, setSession, timeAgo, toast } from '../lib/state.svelte';
   import { wakeSupported } from '../lib/wake';
-  import { Bot, ChevronRight, Copy, Download, KeyRound, Loader, LogOut, Scale, Settings, Smartphone, Trash, Upload, Users, Wand, X } from '../lib/icons';
+  import { Bot, ChevronRight, Copy, Download, KeyRound, Loader, Plus, LogOut, Scale, Settings, Smartphone, Trash, Upload, Users, Wand, X } from '../lib/icons';
   import type { User } from '../lib/types';
 
   let { tab }: { tab: string } = $props();
@@ -145,6 +146,29 @@
       oops(err);
     }
   }
+  // One tap makes a key for this phone's shortcut and copies it.
+  let keyCopied = $state(false);
+  async function copyKey() {
+    const made = post('/me/tokens', { name: 'iPhone shortcut' }).then((t) => t.token as string);
+    try {
+      await copyLater(made);
+      keyCopied = true;
+      toast('Key copied. Paste it when the Shortcuts app asks.');
+      tokens = await get('/me/tokens');
+    } catch (err) {
+      oops(err);
+    }
+  }
+  let shortcutLink = $state(app.shortcut);
+  async function saveShortcut(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      app.shortcut = (await put('/settings/shortcut', { url: shortcutLink })).url;
+      toast(app.shortcut ? 'Everyone can now add “Save to Fond” in two taps' : 'Shortcut link removed');
+    } catch (err) {
+      oops(err);
+    }
+  }
   async function copy(text: string, what = 'Copied') {
     await navigator.clipboard.writeText(text);
     toast(what);
@@ -261,7 +285,6 @@
       oops(err);
     }
   }
-  const shareToken = $derived(freshToken || '<your token>');
   const bookmarklet = $derived(
     `javascript:(()=>{const f=document.createElement('form');f.method='POST';f.action='${origin}/share';f.target='_blank';for(const[k,v]of[['url',location.href],['html',document.documentElement.outerHTML.slice(0,3500000)]]){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i)}document.body.appendChild(f);f.submit();f.remove()})()`,
   );
@@ -406,31 +429,63 @@
         </section>
         <section>
           <h2>iPhone and iPad</h2>
-          <p class="muted">Safari doesn’t let web apps appear in the share sheet, so Fond uses a two-step Shortcut instead. Set it up once and “Save to Fond” shows up when you tap Share in Safari.</p>
-          <ol class="steps">
-            <li>
-              Create an access token for the shortcut.
-              <div class="row wrap" style:margin-top="8px">
-                <button class="btn sm" onclick={() => makeToken('iPhone shortcut')}><KeyRound />Create token</button>
-                {#if freshToken}<code class="code grow">{freshToken}</code><button class="btn sm quiet" onclick={() => copy(freshToken, 'Token copied')}><Copy />Copy</button>{/if}
-              </div>
-              {#if freshToken}<p class="hint" style:margin-top="6px">Copy it now. Fond only shows a token once.</p>{/if}
-            </li>
-            <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>Save to Fond</b>.</li>
-            <li>Tap the <b>ⓘ</b> button, turn on <b>Show in Share Sheet</b>, and set it to receive <b>URLs</b> and <b>Safari web pages</b>.</li>
-            <li>
-              Add the action <b>Get Contents of URL</b> and fill it in:
-              <dl class="kv">
-                <dt>URL</dt><dd><code class="code">{origin}/api/import/url</code><button class="btn sm quiet" onclick={() => copy(`${origin}/api/import/url`)}><Copy /></button></dd>
-                <dt>Method</dt><dd><code class="code">POST</code></dd>
-                <dt>Headers</dt><dd><code class="code">Authorization</code> = <code class="code">Bearer {shareToken}</code><button class="btn sm quiet" onclick={() => copy(`Bearer ${shareToken}`)}><Copy /></button></dd>
-                <dt>Request Body</dt><dd>JSON, with one text field: <code class="code">url</code> = <b>Shortcut Input</b></dd>
-              </dl>
-            </li>
-            <li>Optional: add <b>Show Notification</b> with the text “Saved to Fond”.</li>
-            <li>Optional, for sites that turn away automated requests: put a second <b>Get Contents of URL</b> action first, with its URL set to <b>Shortcut Input</b>, and add a second JSON text field <code class="code">html</code> = <b>Contents of URL</b>. Your phone then fetches the page itself and hands it to Fond.</li>
-          </ol>
-          <p class="hint">Made it once? Share the shortcut from the Shortcuts app to anyone else in the house, then swap in their own token.</p>
+          <div class="ways">
+            <div class="way">
+              <span class="tag">No setup</span>
+              <b>Copy the link, come back to Fond</b>
+              <p>In Safari, tap <b>Share</b> then <b>Copy</b>, and switch back to Fond. It offers to save the link you copied. You can also tap <b>+</b> and <b>Save the link you copied</b>. Works from any app that can copy a link.</p>
+            </div>
+            <div class="way">
+              <span class="tag">From the share sheet</span>
+              <b>“Save to Fond” in Safari’s share sheet</b>
+              {#if app.shortcut}
+                <p>Safari doesn’t let web apps into the share sheet, so this uses a Shortcut your household has already made. Two taps:</p>
+                <ol class="steps tight">
+                  <li><button class="btn sm primary" onclick={copyKey}><KeyRound />{keyCopied ? 'Key copied' : 'Copy your key'}</button><span class="hint"> A private key for this phone, so the Shortcut can save to your account.</span></li>
+                  <li><a class="btn sm" href={app.shortcut} target="_blank" rel="noopener"><Plus />Add “Save to Fond”</a><span class="hint"> When the Shortcuts app asks, paste the key, and for the address enter <code class="code">{origin}</code>.</span></li>
+                </ol>
+              {:else if admin}
+                <p>Safari doesn’t let web apps into the share sheet, so this uses a Shortcut. Build it once here and share it, and everyone else in the house adds it in two taps.</p>
+              {:else}
+                <p>This uses a Shortcut. Ask whoever runs Fond to share the household’s “Save to Fond”, and it’s two taps from here. Or build it yourself below.</p>
+              {/if}
+            </div>
+          </div>
+          {#if admin}
+            <details class="build" open={!app.shortcut}>
+              <summary>{app.shortcut ? 'The household shortcut' : 'Build “Save to Fond” once for the household'}</summary>
+              <ol class="steps">
+                <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>Save to Fond</b>. Tap <b>ⓘ</b>, turn on <b>Show in Share Sheet</b>, and set it to receive <b>URLs</b> and <b>Safari web pages</b>.</li>
+                <li>Add a <b>Text</b> action holding your Fond address, <code class="code">{origin}</code>, and a second <b>Text</b> action holding your key. <button class="btn sm quiet" onclick={copyKey}><KeyRound />{keyCopied ? 'Key copied' : 'Copy a key'}</button></li>
+                <li>
+                  Add <b>Get Contents of URL</b>:
+                  <dl class="kv">
+                    <dt>URL</dt><dd>the address <b>Text</b>, then <code class="code">/api/import/url</code></dd>
+                    <dt>Method</dt><dd><code class="code">POST</code></dd>
+                    <dt>Headers</dt><dd><code class="code">Authorization</code> = <code class="code">Bearer </code> followed by the key <b>Text</b></dd>
+                    <dt>Request Body</dt><dd>JSON, with one text field: <code class="code">url</code> = <b>Shortcut Input</b></dd>
+                  </dl>
+                </li>
+                <li>Add <b>Show Notification</b> with the text “Saved to Fond”.</li>
+                <li>In the shortcut’s <b>ⓘ</b> → <b>Setup</b>, add two <b>Import Questions</b>: one for the address Text (“What’s your Fond address?”) and one for the key Text (“Paste your key from Fond”). Everyone who adds the shortcut is then asked for their own.</li>
+                <li>Tap <b>Share</b> → <b>Copy iCloud Link</b> and paste it here:</li>
+              </ol>
+              <form class="row wrap" onsubmit={saveShortcut}>
+                <input class="input grow" bind:value={shortcutLink} placeholder="https://www.icloud.com/shortcuts/…" inputmode="url" autocomplete="off" />
+                <button class="btn">{app.shortcut ? 'Update' : 'Save'}</button>
+              </form>
+              <p class="hint">Optional, for sites that turn away automated requests: put a second <b>Get Contents of URL</b> first, with its URL set to <b>Shortcut Input</b>, and add a JSON text field <code class="code">html</code> = <b>Contents of URL</b>. The phone then fetches the page itself and hands it to Fond.</p>
+            </details>
+          {:else if !app.shortcut}
+            <details class="build">
+              <summary>Build it yourself</summary>
+              <ol class="steps">
+                <li>Create a key: <button class="btn sm" onclick={copyKey}><KeyRound />{keyCopied ? 'Key copied' : 'Copy your key'}</button></li>
+                <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, name it <b>Save to Fond</b>, tap <b>ⓘ</b>, turn on <b>Show in Share Sheet</b> for <b>URLs</b> and <b>Safari web pages</b>.</li>
+                <li>Add <b>Get Contents of URL</b>: URL <code class="code">{origin}/api/import/url</code>, method <code class="code">POST</code>, header <code class="code">Authorization</code> = <code class="code">Bearer</code> and your key, JSON body <code class="code">url</code> = <b>Shortcut Input</b>.</li>
+              </ol>
+            </details>
+          {/if}
         </section>
         <section>
           <h2>Any desktop browser</h2>
@@ -623,6 +678,17 @@
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin-top: 10px; align-items: center; font-size: 0.92rem; }
   .kv dt { font-weight: 600; color: var(--ink-2); }
   .kv dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .way { display: grid; gap: 8px; align-content: start; padding: 16px 18px; border-radius: var(--r-l); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .way > b { font: 600 1.08rem/1.25 var(--serif); }
+  .way p { font-size: 0.9rem; color: var(--ink-2); line-height: 1.5; }
+  .tag { justify-self: start; padding: 2px 9px; border-radius: 999px; background: var(--wash); color: var(--bay); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .steps.tight { gap: 12px; }
+  .steps.tight li { display: block; }
+  .build { margin-top: 6px; padding: 14px 16px; border-radius: var(--r-l); background: var(--sunk); }
+  .build summary { cursor: pointer; font-weight: 650; }
+  .build[open] summary { margin-bottom: 12px; }
+  .build form { margin: 4px 0 10px; }
   .job { display: grid; gap: 8px; padding: 16px 18px; border-radius: var(--r-l); background: var(--butter-soft); animation: rise 0.3s var(--ease) both; }
   .apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .apps li { display: grid; gap: 4px; padding: 13px 15px; border-radius: var(--r-m); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
@@ -640,7 +706,7 @@
     .layout { grid-template-columns: 1fr; gap: 20px; }
     nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
     nav a, nav button { white-space: nowrap; }
-    .two, .apps, .modes { grid-template-columns: 1fr; }
+    .two, .apps, .modes, .ways { grid-template-columns: 1fr; }
     .opt { flex-wrap: wrap; }
   }
 </style>

@@ -1,11 +1,14 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { fade, fly, slide } from 'svelte/transition';
-  import { get, post, put } from '../lib/api';
+  import { untrack } from 'svelte';
+  import { get, post } from '../lib/api';
+  import { live } from '../lib/live.svelte';
+  import { flush, outbox, send, waiting } from '../lib/outbox.svelte';
   import { oops, prefs, toast } from '../lib/state.svelte';
   import { AISLES, combine, type ShopItem, type ShopLine } from '../lib/shopping';
   import { dict, ensureFoods } from '../lib/weigh.svelte';
-  import { Check, ChevronDown, ListChecks, Merge, Plus, ShoppingBasket, Split, Trash, X } from '../lib/icons';
+  import { Check, ChevronDown, CloudOff, ListChecks, Merge, Plus, Share, ShoppingBasket, Split, Trash, X } from '../lib/icons';
 
   let items = $state<ShopItem[]>([]);
   let loaded = $state(false);
@@ -16,7 +19,43 @@
   const pf = prefs();
   ensureFoods();
 
-  get<ShopItem[]>('/shopping').then((x) => { items = x; loaded = true; }).catch(oops);
+  /** The list as the server has it, with any changes still waiting to be sent laid over it. */
+  function withWaiting(list: ShopItem[]): ShopItem[] {
+    let out = list;
+    let temp = -1;
+    for (const w of waiting()) {
+      const b = (w.body ?? {}) as any;
+      if (w.path === '/shopping/bulk') {
+        const ids = new Set<number>(b.ids ?? []);
+        out = b.delete ? out.filter((i) => !ids.has(i.id)) : out.map((i) => (ids.has(i.id) && b.checked !== undefined ? { ...i, checked: b.checked } : i));
+      } else if (w.path === '/shopping/group') {
+        const ids = new Set<number>(b.ids ?? []);
+        out = out.map((i) => (ids.has(i.id) ? { ...i, group: b.group } : i));
+      } else if (w.path === '/shopping' && w.method === 'POST') {
+        out = [...out, ...(b.items ?? []).map((x: any) => ({ id: temp--, text: x.text, checked: false, recipeId: null, recipeTitle: x.recipeTitle ?? '', group: '', planId: null }))];
+      }
+    }
+    return out;
+  }
+  let fetching = 0;
+  async function refresh() {
+    const mine = ++fetching;
+    try {
+      if (outbox.pending) await flush();
+      const x = await get<ShopItem[]>('/shopping');
+      if (mine === fetching) items = withWaiting(x);
+    } catch (e) {
+      if (!loaded) oops(e);
+    } finally {
+      loaded = true;
+    }
+  }
+  // Another phone changed the list (or this one came back online): fetch it again.
+  $effect(() => {
+    live.shopping;
+    outbox.pending === 0;
+    untrack(refresh);
+  });
 
   const lines = $derived.by(() => {
     dict.rev;
@@ -33,14 +72,18 @@
     if (!texts.length) return;
     draft = '';
     try {
-      items = await post('/shopping', { items: texts.map((text) => ({ text })) });
+      const got = await send<ShopItem[]>('POST', '/shopping', { items: texts.map((text) => ({ text })) });
+      items = got ? withWaiting(got) : withWaiting(items.filter((i) => i.id > 0));
     } catch (err) {
       oops(err);
     }
   }
   async function bulk(ids: number[], body: Record<string, unknown>) {
+    const real = ids.filter((id) => id > 0);
+    if (!real.length) return;
     try {
-      items = await post('/shopping/bulk', { ids, ...body });
+      const got = await send<ShopItem[]>('POST', '/shopping/bulk', { ids: real, ...body });
+      if (got) items = withWaiting(got);
     } catch (err) {
       oops(err);
     }
@@ -73,8 +116,11 @@
     });
   }
   async function group(ids: number[], g: string) {
+    const real = ids.filter((id) => id > 0);
+    for (const it of items) if (real.includes(it.id)) it.group = g;
     try {
-      items = await post('/shopping/group', { ids, group: g });
+      const got = await send<ShopItem[]>('POST', '/shopping/group', { ids: real, group: g });
+      if (got) items = withWaiting(got);
     } catch (err) {
       oops(err);
     }
@@ -91,9 +137,9 @@
     stopSelecting();
   }
   /** Takes a merged line apart: each line stands on its own and Fond no longer joins it to others. */
-  function separate(l: ShopLine) {
-    Promise.all(l.items.map((it) => put(`/shopping/${it.id}`, { group: 'solo:' + it.id }))).then(() => get<ShopItem[]>('/shopping')).then((x) => (items = x)).catch(oops);
+  async function separate(l: ShopLine) {
     open[l.key] = false;
+    for (const it of l.items) await group([it.id], 'solo:' + it.id);
   }
   function pick(l: ShopLine) {
     const next = new Set(picked);
@@ -107,8 +153,25 @@
   }
   async function clear(all: boolean) {
     if (all && !confirm('Clear the whole shopping list?')) return;
-    items = await post('/shopping/clear', { all });
-    toast(all ? 'Shopping list cleared' : 'Ticked items removed');
+    try {
+      items = await post('/shopping/clear', { all });
+      toast(all ? 'Shopping list cleared' : 'Ticked items removed');
+    } catch (err) {
+      oops(err);
+    }
+  }
+  /** The list as text, by aisle, for Messages, Reminders or anywhere else. */
+  async function share() {
+    const text = aisles.map((a) => `${a.name}\n${a.lines.map((l) => `• ${l.amount ? `${l.approx ? '≈ ' : ''}${l.amount} ` : ''}${l.name}`).join('\n')}`).join('\n\n');
+    try {
+      if (navigator.share) await navigator.share({ title: 'Shopping list', text });
+      else {
+        await navigator.clipboard.writeText(text);
+        toast('Shopping list copied');
+      }
+    } catch {
+      /* the share sheet was closed */
+    }
   }
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 </script>
@@ -153,12 +216,16 @@
     <div>
       <h1 class="page-title">Shopping list</h1>
       {#if lines.length}<p class="faint small num">{count(todo.length, 'thing')} to get{done.length ? `, ${done.length} in the basket` : ''}</p>{/if}
+      {#if outbox.pending}<p class="offline small" transition:fade={{ duration: 150 }}><CloudOff />No signal. Your changes are saved here and will sync.</p>{/if}
     </div>
     {#if lines.length}
       {#if selecting}
         <button class="btn sm" onclick={stopSelecting}>Done</button>
       {:else}
-        <button class="btn sm" onclick={() => (selecting = true)}><ListChecks />Select</button>
+        <div class="row" style:gap="2px">
+          {#if todo.length}<button class="icon-btn" onclick={share} aria-label="Share the list" title="Share the list"><Share /></button>{/if}
+          <button class="btn sm" onclick={() => (selecting = true)}><ListChecks />Select</button>
+        </div>
       {/if}
     {/if}
   </div>
@@ -219,6 +286,8 @@
   .shop { padding-bottom: 120px; }
   .head { margin-bottom: 18px; align-items: end; }
   .head p { margin-top: 4px; }
+  .offline { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--butter-soft); color: var(--ink-2); font-weight: 600; }
+  .offline :global(svg) { width: 15px; height: 15px; }
   .add { display: flex; gap: 8px; margin-bottom: 26px; }
   .add .input { height: 50px; border-radius: 999px; padding: 0 20px; }
   .add .btn { width: 50px; height: 50px; padding: 0; flex: none; }

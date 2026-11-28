@@ -200,6 +200,18 @@ func (s *Store) migrate() error {
 			return err
 		}
 	}
+	// A shopping line added from the plan remembers the planned meal, and the meal remembers the servings it
+	// was shopped for, so shopping for the week twice doesn't put everything on the list twice.
+	if !s.hasColumn("shopping", "plan_id") {
+		if _, err := s.db.Exec(`ALTER TABLE shopping ADD COLUMN plan_id INTEGER`); err != nil {
+			return err
+		}
+	}
+	if !s.hasColumn("meal_plan", "shopped") {
+		if _, err := s.db.Exec(`ALTER TABLE meal_plan ADD COLUMN shopped REAL NOT NULL DEFAULT -1`); err != nil {
+			return err
+		}
+	}
 	// Authenticator codes: the secret, the last time step used (so a code works once), and hashed recovery codes.
 	for _, col := range []string{"totp_secret TEXT NOT NULL DEFAULT ''", "totp_step INTEGER NOT NULL DEFAULT 0", "recovery TEXT NOT NULL DEFAULT '[]'"} {
 		if name := strings.Fields(col)[0]; !s.hasColumn("users", name) {
@@ -861,18 +873,20 @@ type ShopItem struct {
 	RecipeTitle string `json:"recipeTitle"`
 	// Group joins lines merged by hand ("m:…") or keeps one apart ("solo:…"); empty lets Fond decide.
 	Group string `json:"group"`
+	// PlanID is the planned meal the line was shopped for.
+	PlanID *int64 `json:"planId"`
 }
 
 func (s *Store) Shopping() []ShopItem {
 	out := []ShopItem{}
-	rows, err := s.db.Query(`SELECT id, text, checked, recipe_id, recipe_title, grp FROM shopping ORDER BY id`)
+	rows, err := s.db.Query(`SELECT id, text, checked, recipe_id, recipe_title, grp, plan_id FROM shopping ORDER BY id`)
 	if err != nil {
 		return out
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var x ShopItem
-		rows.Scan(&x.ID, &x.Text, &x.Checked, &x.RecipeID, &x.RecipeTitle, &x.Group)
+		rows.Scan(&x.ID, &x.Text, &x.Checked, &x.RecipeID, &x.RecipeTitle, &x.Group, &x.PlanID)
 		out = append(out, x)
 	}
 	return out

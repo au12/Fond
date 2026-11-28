@@ -311,3 +311,75 @@ func TestImportRefusesStrangers(t *testing.T) {
 		t.Fatalf("a text file was accepted: %d %v", code, res)
 	}
 }
+
+func TestShopForPlanOnce(t *testing.T) {
+	c, _ := setupCook(t)
+	_, rec := c.do("POST", "/api/recipes", map[string]any{"title": "Soup", "ingredients": lines("1 onion"), "steps": lines("Simmer.")})
+	_, e := c.do("POST", "/api/plan", map[string]any{"day": "2026-12-01", "recipeId": rec["id"], "servings": 4})
+	pid := int64(e["id"].(float64))
+	if e["shopped"].(float64) != -1 {
+		t.Fatalf("a new meal says it was shopped for: %v", e)
+	}
+	c.raw("POST", "/api/shopping", map[string]any{"items": []map[string]any{{"text": "1 onion", "planId": pid}}})
+	var got []PlanEntry
+	_, body := c.raw("GET", "/api/plan?from=2026-12-01&to=2026-12-01", nil)
+	json.Unmarshal(body, &got)
+	if got[0].Shopped != 4 || got[0].OnList != 1 {
+		t.Fatalf("after shopping: %s", body)
+	}
+	// Shopping for it again replaces its unticked lines instead of adding more.
+	_, body = c.raw("POST", "/api/shopping", map[string]any{"replace": []int64{pid}, "items": []map[string]any{{"text": "2 onions", "planId": pid}}})
+	var items []ShopItem
+	json.Unmarshal(body, &items)
+	if len(items) != 1 || items[0].Text != "2 onions" {
+		t.Fatalf("after shopping again: %s", body)
+	}
+	c.raw("POST", "/api/shopping/clear", map[string]any{"all": true})
+	_, body = c.raw("GET", "/api/plan?from=2026-12-01&to=2026-12-01", nil)
+	json.Unmarshal(body, &got)
+	if got[0].OnList != 0 {
+		t.Fatalf("a cleared list still has the meal: %s", body)
+	}
+}
+
+func TestEvents(t *testing.T) {
+	c, _ := setupCook(t)
+	req, _ := http.NewRequest("GET", c.base+"/api/events", nil)
+	res, err := c.c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.Header.Get("Content-Type") != "text/event-stream" {
+		t.Fatalf("content type %q", res.Header.Get("Content-Type"))
+	}
+	got := make(chan string, 1)
+	go func() {
+		buf := make([]byte, 4096)
+		var all []byte
+		for {
+			n, err := res.Body.Read(buf)
+			all = append(all, buf[:n]...)
+			if bytes.Contains(all, []byte("event: change")) || err != nil {
+				got <- string(all)
+				return
+			}
+		}
+	}()
+	time.Sleep(50 * time.Millisecond)
+	req2, _ := http.NewRequest("POST", c.base+"/api/shopping", bytes.NewBufferString(`{"items":[{"text":"milk"}]}`))
+	req2.Header.Set("Content-Type", "application/json")
+	req2.Header.Set("Origin", c.base)
+	req2.Header.Set("X-Fond-Client", "tab-1")
+	if r2, err := c.c.Do(req2); err == nil {
+		r2.Body.Close()
+	}
+	select {
+	case s := <-got:
+		if !bytes.Contains([]byte(s), []byte(`"topic":"shopping","by":"tab-1"`)) {
+			t.Fatalf("stream = %q", s)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no event arrived")
+	}
+}

@@ -13,7 +13,7 @@
 - **Save a recipe from anywhere in one step.** Paste a link, share it from your phone, or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>V</kbd> on the library page. Fond reads the page, keeps the photo, and links back to the original.
 - **Ingredients are just text.** Type or paste `2 1/2 cups flour, sifted` and Fond understands it. Scaling, unit conversion, weights and baker's percentages work without building a database of foods and units.
 - **Weigh instead of scooping.** One tap turns cups and spoons into grams, from a built-in table of about 250 foods drawn from USDA and Australian laboratory data and cross-checked against King Arthur's and America's Test Kitchen's charts. Estimates are marked ≈, anything Fond cannot place is left as written and marked **?**, and one more tap teaches it for every recipe. See [Weighing](#weighing).
-- **Made for cooking, not filing.** Tick off ingredients as you measure them and steps as you finish them. Times in a step become one-tap timers that complete the step when they ring. The screen stays awake while a recipe is open, and your place survives a reload.
+- **Made for cooking, not filing.** Tick off ingredients as you measure them and steps as you finish them. Times in a step become one-tap timers that complete the step when they ring. The screen stays awake while a recipe is open, and your place survives a reload. **Start cooking** turns the recipe into one step at a time in big type, with the ingredients that step uses beside it and its timers front and centre; swipe to move on.
 - **Your units.** Show every recipe as written, in metric, or in US measures. When an author gives both (`1 cup (120 g)`), Fond uses the author's number instead of doing arithmetic.
 - **Baker's percentages.** For any recipe with flour: percentages against total flour, hydration, salt, and "make it with 800 g of flour" scaling. A starter is split into flour and water at the hydration you keep it at.
 - **Every version kept.** Change the ingredients or the method and the recipe as it was is kept. The history shows what changed, line by line, and brings any version back.
@@ -126,7 +126,9 @@ Point the proxy at port `8080` and set `FOND_BASE_URL` to the public address so 
 
 **Android.** Open Fond in Chrome and choose **Add to Home screen → Install**. Fond then appears in the share sheet of every app.
 
-**iPhone and iPad.** Safari does not let web apps appear in the share sheet, so Fond uses a two-action Shortcut. **Settings → Save from your phone** creates a token and shows the exact values to paste; after that, "Save to Fond" sits in Safari's share sheet. Build it once and share the shortcut with the rest of the household.
+**iPhone and iPad, no setup.** In Safari tap **Share → Copy** and switch back to Fond: it offers to save the link you copied. **+ → Save the link you copied** does the same at any time.
+
+**iPhone and iPad, from the share sheet.** Safari does not let web apps appear in the share sheet, so Fond uses a Shortcut. An admin builds it once from the steps in **Settings → Save from your phone** and pastes its iCloud link there; everyone else then adds it in two taps: **Copy your key**, then **Add “Save to Fond”**, and the Shortcut asks for the key once.
 
 **Desktop.** Drag the “Save to Fond” bookmark from the same settings page to your bookmarks bar, or just paste a link on the library page. The bookmark hands Fond the page your browser has already loaded, so it also works behind logins and on sites that refuse requests from servers.
 
@@ -156,9 +158,11 @@ USDA data is in the public domain. AUSNUT 2023 is © Food Standards Australia Ne
 
 ## Meal plan and shopping list
 
-**Plan** shows a week at a time, starting on the day your week starts. Add a recipe or a note to any day, as breakfast, lunch, dinner or a snack, for a number of servings; on a recipe, the calendar button puts it straight on the plan. **Shop for this week** adds the ingredients of the meals you pick, scaled to the servings planned, leaving out the days already past.
+**Plan** shows a week at a time, starting on the day your week starts. Add a recipe or a note to any day, as breakfast, lunch, dinner or a snack, for a number of servings; on a recipe, the calendar button puts it straight on the plan. **Shop for this week** adds the ingredients of the meals you pick, scaled to the servings planned, leaving out the days already past. It remembers what it put on the list: tapping it again adds only new meals, and a meal whose servings changed has its unticked lines replaced, so nothing is added twice.
 
 The shopping list keeps each line as written and works out the rest when it is shown. Lines Fond can tie to the same food in its ingredient table are joined and added up: weights add to a weight, cups and spoons to an exact measure (`1 cup + 2 tbsp`), counts to a count, and different kinds of measure of a food it can weigh to one weight. Lines it can't join are kept as they are, so nothing is lost. Each joined line shows which recipes it came from and opens to the lines inside it. **Select** picks lines to merge by hand or delete together; a joined line can be kept apart again.
+
+The list stays in step between phones: a tick or a new line on one shows up on the others straight away. In a shop with no signal, ticks and additions are kept on the phone and sent when it reconnects. **Share** sends the list as text to Messages, Reminders or anywhere else.
 
 ## Nutrition
 

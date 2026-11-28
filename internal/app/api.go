@@ -78,18 +78,20 @@ func (s *Server) routes() {
 	m.HandleFunc("PUT /api/cookbooks/{id}/share", s.user(s.shareCookbook))
 
 	m.HandleFunc("GET /api/shopping", s.user(s.listShopping))
-	m.HandleFunc("POST /api/shopping", s.user(s.addShopping))
-	m.HandleFunc("PUT /api/shopping/{id}", s.user(s.updateShopping))
-	m.HandleFunc("DELETE /api/shopping/{id}", s.user(s.deleteShopping))
-	m.HandleFunc("POST /api/shopping/clear", s.user(s.clearShopping))
-	m.HandleFunc("POST /api/shopping/group", s.user(s.groupShopping))
-	m.HandleFunc("POST /api/shopping/bulk", s.user(s.bulkShopping))
+	m.HandleFunc("POST /api/shopping", s.user(s.touch("shopping", s.addShopping)))
+	m.HandleFunc("PUT /api/shopping/{id}", s.user(s.touch("shopping", s.updateShopping)))
+	m.HandleFunc("DELETE /api/shopping/{id}", s.user(s.touch("shopping", s.deleteShopping)))
+	m.HandleFunc("POST /api/shopping/clear", s.user(s.touch("shopping", s.clearShopping)))
+	m.HandleFunc("POST /api/shopping/group", s.user(s.touch("shopping", s.groupShopping)))
+	m.HandleFunc("POST /api/shopping/bulk", s.user(s.touch("shopping", s.bulkShopping)))
 
 	m.HandleFunc("GET /api/plan", s.user(s.listPlan))
-	m.HandleFunc("POST /api/plan", s.user(s.addPlan))
-	m.HandleFunc("PUT /api/plan/{id}", s.user(s.updatePlan))
-	m.HandleFunc("DELETE /api/plan/{id}", s.user(s.deletePlan))
-	m.HandleFunc("POST /api/plan/order", s.user(s.reorderPlan))
+	m.HandleFunc("GET /api/events", s.user(s.events))
+	m.HandleFunc("PUT /api/settings/shortcut", s.admin(s.setShortcut))
+	m.HandleFunc("POST /api/plan", s.user(s.touch("plan", s.addPlan)))
+	m.HandleFunc("PUT /api/plan/{id}", s.user(s.touch("plan", s.updatePlan)))
+	m.HandleFunc("DELETE /api/plan/{id}", s.user(s.touch("plan", s.deletePlan)))
+	m.HandleFunc("POST /api/plan/order", s.user(s.touch("plan", s.reorderPlan)))
 
 	m.HandleFunc("POST /api/import/url", s.user(s.importURL))
 	m.HandleFunc("POST /api/import/text", s.user(s.importText))
@@ -213,7 +215,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request, u *User) error {
 	s.writeJSON(w, r, 200, map[string]any{
-		"user": u, "version": s.cfg.Version, "origin": s.origin(r),
+		"user": u, "version": s.cfg.Version, "origin": s.origin(r), "shortcut": s.store.Setting("shortcut_url"),
 		"features": map[string]bool{"ai": s.aiConfig().ready()},
 	})
 	return nil
@@ -795,17 +797,41 @@ func (s *Server) listShopping(w http.ResponseWriter, r *http.Request, _ *User) e
 func (s *Server) addShopping(w http.ResponseWriter, r *http.Request, _ *User) error {
 	var in struct {
 		Items []ShopItem `json:"items"`
+		// Replace lists planned meals whose unticked lines go before the new ones arrive: shopping for a
+		// meal again (with new servings, say) swaps its lines rather than adding to them.
+		Replace []int64 `json:"replace"`
 	}
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	if len(in.Items) > 300 {
+	if len(in.Items) > 300 || len(in.Replace) > 300 {
 		return fail(400, "Too many items at once")
 	}
+	tx, err := s.store.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range in.Replace {
+		tx.Exec(`DELETE FROM shopping WHERE plan_id=? AND checked=0`, id)
+	}
+	planned := map[int64]bool{}
 	for _, it := range in.Items {
 		if t := clipStr(model.CleanLine(it.Text), 300); t != "" {
-			s.store.Exec(`INSERT INTO shopping (text, recipe_id, recipe_title, grp, created_at) VALUES (?,?,?,?,?)`, t, it.RecipeID, clipStr(it.RecipeTitle, 200), clipStr(it.Group, 40), now())
+			tx.Exec(`INSERT INTO shopping (text, recipe_id, recipe_title, grp, plan_id, created_at) VALUES (?,?,?,?,?,?)`, t, it.RecipeID, clipStr(it.RecipeTitle, 200), clipStr(it.Group, 40), it.PlanID, now())
+			if it.PlanID != nil {
+				planned[*it.PlanID] = true
+			}
 		}
+	}
+	for id := range planned {
+		tx.Exec(`UPDATE meal_plan SET shopped=servings WHERE id=?`, id)
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if len(planned) > 0 {
+		s.hub.publish(event{Topic: "plan", By: clientID(r)})
 	}
 	return s.listShopping(w, r, nil)
 }

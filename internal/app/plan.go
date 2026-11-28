@@ -26,6 +26,10 @@ type PlanEntry struct {
 	Text     string  `json:"text"`
 	Servings float64 `json:"servings"`
 	Position int     `json:"position"`
+	// Shopped is the servings the meal was last put on the shopping list for (-1: never), and OnList how
+	// many of its lines are still there. Together they say "on the list", "servings changed" or neither.
+	Shopped float64 `json:"shopped"`
+	OnList  int     `json:"onList"`
 }
 
 func validDay(d string) bool {
@@ -37,7 +41,8 @@ func validDay(d string) bool {
 }
 
 func (s *Store) Plan(from, to string) ([]PlanEntry, error) {
-	rows, err := s.db.Query(`SELECT id, day, meal, recipe_id, text, servings, position FROM meal_plan WHERE day>=? AND day<=? ORDER BY day, position, id`, from, to)
+	rows, err := s.db.Query(`SELECT p.id, p.day, p.meal, p.recipe_id, p.text, p.servings, p.position, p.shopped,
+		(SELECT COUNT(*) FROM shopping s WHERE s.plan_id=p.id) FROM meal_plan p WHERE p.day>=? AND p.day<=? ORDER BY p.day, p.position, p.id`, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +50,7 @@ func (s *Store) Plan(from, to string) ([]PlanEntry, error) {
 	out := []PlanEntry{}
 	for rows.Next() {
 		var e PlanEntry
-		if err := rows.Scan(&e.ID, &e.Day, &e.Meal, &e.RecipeID, &e.Text, &e.Servings, &e.Position); err != nil {
+		if err := rows.Scan(&e.ID, &e.Day, &e.Meal, &e.RecipeID, &e.Text, &e.Servings, &e.Position, &e.Shopped, &e.OnList); err != nil {
 			return nil, err
 		}
 		out = append(out, e)
@@ -55,8 +60,9 @@ func (s *Store) Plan(from, to string) ([]PlanEntry, error) {
 
 func (s *Store) PlanEntry(id int64) (*PlanEntry, error) {
 	var e PlanEntry
-	err := s.db.QueryRow(`SELECT id, day, meal, recipe_id, text, servings, position FROM meal_plan WHERE id=?`, id).
-		Scan(&e.ID, &e.Day, &e.Meal, &e.RecipeID, &e.Text, &e.Servings, &e.Position)
+	err := s.db.QueryRow(`SELECT p.id, p.day, p.meal, p.recipe_id, p.text, p.servings, p.position, p.shopped,
+		(SELECT COUNT(*) FROM shopping s WHERE s.plan_id=p.id) FROM meal_plan p WHERE p.id=?`, id).
+		Scan(&e.ID, &e.Day, &e.Meal, &e.RecipeID, &e.Text, &e.Servings, &e.Position, &e.Shopped, &e.OnList)
 	return &e, err
 }
 
@@ -122,7 +128,7 @@ func (s *Server) addPlan(w http.ResponseWriter, r *http.Request, u *User) error 
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	e := PlanEntry{Meal: "dinner"}
+	e := PlanEntry{Meal: "dinner", Shopped: -1}
 	if err := in.apply(&e); err != nil {
 		return err
 	}

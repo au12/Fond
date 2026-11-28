@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Cook mode
+
+- **Start cooking** on a recipe opens it full screen, one step at a time in big type. Each step shows the ingredients it uses, with amounts in your units and scale, and ticks them off as you go. Swipe, tap **Next** or use the arrow keys; moving past a step marks it done, and Fond reopens at the first step not yet done.
+- A step's times are big timer buttons with pause, a minute more and cancel. Timers running for other steps sit in a strip at the top; tap one to go to its step. The screen stays awake.
+
+### Saving from an iPhone
+
+- Copy a link in Safari and switch back to Fond: it offers to save it. **+ → Save the link you copied** does the same. **Don't ask again** turns the offer off.
+- An admin can save the iCloud link of the “Save to Fond” Shortcut in **Settings → Save from your phone**. Everyone else then sets it up in two taps: copy your key, add the Shortcut.
+
+### Shopping
+
+- **Shop for this week** remembers what it put on the list. Meals already there start unticked and are marked **On the list**; a meal whose servings changed is marked and replaces its unticked lines instead of adding them again.
+- The shopping list and the plan update live on every signed-in phone and browser.
+- With no signal, ticks and new lines are kept on the phone and sent when it reconnects.
+- **Share** sends the list as text to Messages, Reminders or any app.
+
 ## 3.0.0
 
 Fond plans the week, adds up the shopping, reads like a book and prints like one.

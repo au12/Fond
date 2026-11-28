@@ -17,7 +17,7 @@
   import { left, startTimer, timerFor, toggleTimer } from '../lib/timers.svelte';
   import { keepAwake } from '../lib/wake';
   import { dict, ensureFoods, weighOptions } from '../lib/weigh.svelte';
-  import { ArrowLeft, BookPlus, CalendarPlus, Check, ChevronRight, CircleHelp, Ellipsis, ExternalLink, Heart, History, ListPlus, Minus, Pencil, Percent, Plus, Printer, RotateCcw, Scale, Share, Star, Timer, Trash, Wheat, X } from '../lib/icons';
+  import { ArrowLeft, BookPlus, CalendarPlus, Check, ChefHat, ChevronRight, CircleHelp, Ellipsis, ExternalLink, Heart, History, ListPlus, Minus, Pencil, Percent, Plus, Printer, RotateCcw, Scale, Share, Star, Timer, Trash, Wheat, X } from '../lib/icons';
   import type { Extra, Recipe } from '../lib/types';
 
   let { id }: { id: number } = $props();
@@ -80,6 +80,7 @@
     return (r?.steps ?? []).map((s) => (s.h ? 0 : ++n));
   });
   const stepTotal = $derived(stepNumbers.filter(Boolean).length);
+  const cookHref = $derived(r ? `${recipePath(r)}/cook?u=${system}&w=${weighing ? 1 : 0}` : '');
   const stepsDone = $derived(stepNumbers.filter((n, i) => n && cook.steps[i]).length);
   const progress = $derived(Object.values(cook.ing).some(Boolean) || stepsDone > 0 || cook.scale !== 1);
   const servings = $derived(r && r.servings > 0 ? r.servings * cook.scale : 0);
@@ -329,6 +330,9 @@
           </p>
         {/if}
         {#if r.tags.length}<div class="tags">{#each r.tags as t}<span class="chip">{t}</span>{/each}</div>{/if}
+        {#if stepTotal > 0}
+          <a class="btn primary cookbtn" href={cookHref}><ChefHat />{stepsDone > 0 && stepsDone < stepTotal ? `Keep cooking · step ${Math.min(stepsDone + 1, stepTotal)}` : 'Start cooking'}</a>
+        {/if}
       </div>
       {#if r.image}
         <div class="hero"><Photo image={r.image} color={r.imageColor} thumb={false} eager /></div>
@@ -417,6 +421,7 @@
         <div class="spread">
           <h2>Method</h2>
           {#if stepsDone > 0}<span class="faint small num">{stepsDone} of {stepTotal} done</span>{/if}
+          {#if stepTotal > 0}<a class="btn sm quiet stepwise" href={cookHref}><ChefHat />Step by step</a>{/if}
         </div>
         {#if cook.scale !== 1}<p class="note">Amounts written inside the steps are for the original recipe.</p>{/if}
         <ol>
@@ -566,6 +571,9 @@
   .source a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--bay); }
   .source :global(svg) { width: 13px; height: 13px; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .cookbtn { margin-top: 20px; height: 48px; padding: 0 22px 0 18px; font-size: 1.02rem; border-radius: 999px; }
+  .cookbtn :global(svg) { width: 20px; height: 20px; }
+  .stepwise { margin-left: auto; color: var(--bay); }
   .tags .chip { height: 28px; font-size: 0.8rem; pointer-events: none; }
   .hero { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-l); overflow: hidden; background: var(--sunk); isolation: isolate; }
   .hero :global(img) { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.4s; }

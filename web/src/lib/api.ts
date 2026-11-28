@@ -11,8 +11,11 @@ export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }
 
+/** This tab, so live updates it caused itself aren't echoed back to it. */
+export const CLIENT = Math.random().toString(36).slice(2, 12);
+
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
+  const init: RequestInit = { method, credentials: 'same-origin', headers: { 'X-Fond-Client': CLIENT } };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
     (init.headers as Record<string, string>)['Content-Type'] = 'application/json';

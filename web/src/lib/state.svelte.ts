@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte';
 import { get, post, put, setUnauthorizedHandler } from './api';
+import { startLive, stopLive } from './live.svelte';
 import { DEFAULT_PREFS, type Card, type Cookbook, type Prefs, type User } from './types';
 import { ensureFoods, loadRules } from './weigh.svelte';
 
@@ -8,6 +9,8 @@ export const app = $state({
   setup: false,
   user: null as User | null,
   features: { ai: false },
+  /** The household's "Save to Fond" shortcut, as an iCloud link, when someone has shared one. */
+  shortcut: '',
   version: '',
   origin: '',
   path: location.pathname,
@@ -140,6 +143,7 @@ export async function boot() {
   applyTheme();
   setUnauthorizedHandler(() => {
     app.user = null;
+    stopLive();
     if (!isPublicPath(app.path) && app.path !== '/login') go('/login?next=' + encodeURIComponent(app.path + app.query), { replace: true });
   });
   try {
@@ -162,7 +166,9 @@ export function setSession(me: any) {
   app.features = me.features;
   app.version = me.version;
   app.origin = me.origin;
+  app.shortcut = me.shortcut ?? '';
   app.setup = false;
+  startLive();
   applyTheme();
   loadRecipes();
   loadCookbooks();
@@ -190,6 +196,7 @@ export async function loadCookbooks() {
 
 export async function logout() {
   await post('/auth/logout').catch(() => {});
+  stopLive();
   // Don't leave this person's recipes readable offline on a shared device.
   if ('caches' in window) caches.keys().then((ks) => ks.filter((k) => k.endsWith('-data')).forEach((k) => caches.delete(k))).catch(() => {});
   app.user = null;
