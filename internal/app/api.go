@@ -42,6 +42,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/me/tokens", s.user(s.listTokens))
 	m.HandleFunc("POST /api/me/tokens", s.user(s.createToken))
 	m.HandleFunc("DELETE /api/me/tokens/{id}", s.user(s.deleteToken))
+	m.HandleFunc("GET /api/me/savelink", s.user(s.saveLink))
+	m.HandleFunc("POST /api/me/savelink", s.user(s.saveLink))
+	m.HandleFunc("POST /api/save/{key}", s.open(s.saveByLink))
 	m.HandleFunc("GET /api/users", s.admin(s.listUsers))
 	m.HandleFunc("POST /api/users", s.admin(s.createUser))
 	m.HandleFunc("PUT /api/users/{id}", s.admin(s.updateUser))
@@ -215,7 +218,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request, u *User) error {
 	s.writeJSON(w, r, 200, map[string]any{
-		"user": u, "version": s.cfg.Version, "origin": s.origin(r), "shortcut": s.store.Setting("shortcut_url"),
+		"user": u, "version": s.cfg.Version, "origin": s.origin(r), "shortcut": s.shortcutLink(),
 		"features": map[string]bool{"ai": s.aiConfig().ready()},
 	})
 	return nil

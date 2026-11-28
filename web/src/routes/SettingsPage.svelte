@@ -1,14 +1,13 @@
 <script lang="ts">
   import ResolveSheet from '../components/ResolveSheet.svelte';
   import TwoFactor from '../components/TwoFactor.svelte';
-  import { copyLater } from '../lib/clipboard';
   import { api, del, get, post, put } from '../lib/api';
   import { allFoods, foodById, type Rule } from '../lib/foods';
   import { lookup, parseIngredient, show } from '../lib/ingredients';
   import { dict, ensureFoods, removeRule, saveRule } from '../lib/weigh.svelte';
   import { app, go, loadCookbooks, loadRecipes, logout, oops, prefs, savePrefs, setSession, timeAgo, toast } from '../lib/state.svelte';
   import { wakeSupported } from '../lib/wake';
-  import { Bot, ChevronRight, Copy, Download, KeyRound, Loader, Plus, LogOut, Scale, Settings, Smartphone, Trash, Upload, Users, Wand, X } from '../lib/icons';
+  import { Bot, ChevronRight, Copy, Download, KeyRound, Loader, Plus, LogOut, Scale, Settings, Share, Smartphone, Trash, Upload, Users, Wand, X } from '../lib/icons';
   import type { User } from '../lib/types';
 
   let { tab }: { tab: string } = $props();
@@ -109,6 +108,7 @@
       get('/me/sessions').then((x) => (sessions = x)).catch(() => {});
       get('/me/tokens').then((x) => (tokens = x)).catch(() => {});
     }
+    if (current === 'share' && !saveUrl) loadSaveLink().catch(() => {});
     if (current === 'people' && admin) get('/users').then((x) => (users = x)).catch(oops);
     if (current === 'import' && admin) get('/import/local').then((x) => (localFiles = x)).catch(() => {});
     if (current === 'ai' && admin) get('/settings/ai').then((x) => (ai = { ...x, apiKey: '' })).catch(() => {});
@@ -146,25 +146,43 @@
       oops(err);
     }
   }
-  // One tap makes a key for this phone's shortcut and copies it.
-  let keyCopied = $state(false);
-  async function copyKey() {
-    const made = post('/me/tokens', { name: 'iPhone shortcut' }).then((t) => t.token as string);
+  // Each person's save link: the one thing the "Save to Fond" Shortcut needs. It can save recipes and
+  // nothing else, and stays the same on every phone until it is replaced.
+  let saveUrl = $state('');
+  let setupFailed = $state(false);
+  const loadSaveLink = (fresh = false) =>
+    (fresh ? post('/me/savelink') : get('/me/savelink')).then((x) => (saveUrl = (app.origin || location.origin) + x.path));
+  async function setUpShortcut() {
+    if (!saveUrl || !app.shortcut) return;
     try {
-      await copyLater(made);
-      keyCopied = true;
-      toast('Key copied. Paste it when the Shortcuts app asks.');
-      tokens = await get('/me/tokens');
+      await navigator.clipboard.writeText(saveUrl);
+    } catch {
+      setupFailed = true;
+      toast('Fond couldn’t copy your save link. Copy it from the box below, then tap the button again.', { bad: true });
+      return;
+    }
+    toast('Save link copied. Tap Add Shortcut, then paste.');
+    setTimeout(() => (location.href = app.shortcut), 350);
+  }
+  async function newSaveLink() {
+    if (!confirm('Make a new save link? “Save to Fond” stops working on every phone until it’s set up again with the new link.')) return;
+    try {
+      await loadSaveLink(true);
+      toast('New save link made. Set up Save to Fond again on each phone.');
     } catch (err) {
       oops(err);
     }
   }
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const mine = ios ? 'ios' : android ? 'android' : '';
   let shortcutLink = $state(app.shortcut);
   async function saveShortcut(e: SubmitEvent) {
     e.preventDefault();
     try {
       app.shortcut = (await put('/settings/shortcut', { url: shortcutLink })).url;
-      toast(app.shortcut ? 'Everyone can now add “Save to Fond” in two taps' : 'Shortcut link removed');
+      toast(shortcutLink ? 'Everyone can now set up “Save to Fond” in one tap' : 'Back to the Shortcut that comes with Fond');
     } catch (err) {
       oops(err);
     }
@@ -420,80 +438,102 @@
           <p class="hint">USDA data is in the public domain. AUSNUT 2023 is © Food Standards Australia New Zealand, used under CC BY 4.0. {dict.version}</p>
         </section>
       {:else if current === 'share'}
-        <section>
-          <h2>Android</h2>
-          <ol class="steps">
-            <li>Open Fond in Chrome, tap the <b>⋮</b> menu and choose <b>Add to Home screen</b>, then <b>Install</b>.</li>
-            <li>On any recipe page, tap <b>Share</b> and pick <b>Fond</b>. The recipe is saved and opens straight away.</li>
-          </ol>
-        </section>
-        <section>
-          <h2>iPhone and iPad</h2>
+        {#snippet iphone()}
           <div class="ways">
             <div class="way">
-              <span class="tag">No setup</span>
+              <span class="tag">Easiest · no setup</span>
               <b>Copy the link, come back to Fond</b>
-              <p>In Safari, tap <b>Share</b> then <b>Copy</b>, and switch back to Fond. It offers to save the link you copied. You can also tap <b>+</b> and <b>Save the link you copied</b>. Works from any app that can copy a link.</p>
+              <ol class="steps tight">
+                <li>On the recipe in Safari, tap <b>Share</b> <span class="glyph" aria-hidden="true"><Share /></span>, then <b>Copy</b>.</li>
+                <li>Switch back to Fond.</li>
+                <li>Tap <b>Save a link you copied?</b> at the bottom of the screen. When your iPhone shows a small <b>Paste</b> button, tap it.</li>
+              </ol>
+              <p class="hint">No card? Tap <b>+</b>, then <b>Save the link you copied</b>. Works from any app that can copy a link.</p>
+              {#if ios && !matchMedia('(display-mode: standalone)').matches}
+                <p class="hint">Tip: put Fond on your Home Screen so it’s one tap away. In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+              {/if}
             </div>
             <div class="way">
-              <span class="tag">From the share sheet</span>
-              <b>“Save to Fond” in Safari’s share sheet</b>
+              <span class="tag">Set up once · then one tap</span>
+              <b>“Save to Fond” in Safari’s Share menu</b>
               {#if app.shortcut}
-                <p>Safari doesn’t let web apps into the share sheet, so this uses a Shortcut your household has already made. Two taps:</p>
                 <ol class="steps tight">
-                  <li><button class="btn sm primary" onclick={copyKey}><KeyRound />{keyCopied ? 'Key copied' : 'Copy your key'}</button><span class="hint"> A private key for this phone, so the Shortcut can save to your account.</span></li>
-                  <li><a class="btn sm" href={app.shortcut} target="_blank" rel="noopener"><Plus />Add “Save to Fond”</a><span class="hint"> When the Shortcuts app asks, paste the key, and for the address enter <code class="code">{origin}</code>.</span></li>
+                  <li>
+                    <button class="btn primary" onclick={setUpShortcut} disabled={!saveUrl}><Smartphone />Set up Save to Fond</button>
+                    <span class="hint block">Fond copies your save link and opens the Shortcut.</span>
+                  </li>
+                  <li>Tap <b>Add Shortcut</b>. It asks for your save link: tap the box, tap <b>Paste</b>, then <b>Done</b>.</li>
                 </ol>
+                <div class="using">
+                  <b>Using it</b>
+                  <p>On a recipe in Safari, tap <b>Share</b> and scroll down to <b>Save to Fond</b>. The first time, your iPhone asks if it can connect to Fond: tap <b>Always Allow</b>. A notification says when the recipe is saved.</p>
+                  <p class="hint">To keep it near the top, scroll to the bottom of the Share menu, tap <b>Edit Actions</b> and add <b>Save to Fond</b> to Favorites.</p>
+                </div>
               {:else if admin}
-                <p>Safari doesn’t let web apps into the share sheet, so this uses a Shortcut. Build it once here and share it, and everyone else in the house adds it in two taps.</p>
+                <p>Needs one step from you first, below. After that everyone in the house sets it up with one button.</p>
               {:else}
-                <p>This uses a Shortcut. Ask whoever runs Fond to share the household’s “Save to Fond”, and it’s two taps from here. Or build it yourself below.</p>
+                <p>Not ready yet: whoever runs Fond needs to finish setting it up. Until then, the copy-and-come-back way works just as well.</p>
+              {/if}
+              {#if saveUrl && (app.shortcut || admin)}
+                <details class="mylink" open={setupFailed}>
+                  <summary>Your save link</summary>
+                  <p class="hint">The Shortcut uses this to save recipes as you. It can save recipes and do nothing else. Keep it to yourself.</p>
+                  <div class="row">
+                    <input class="input code" readonly value={saveUrl} onfocus={(e) => e.currentTarget.select()} aria-label="Your save link" />
+                    <button class="btn sm" onclick={() => copy(saveUrl, 'Save link copied')}><Copy />Copy</button>
+                  </div>
+                  <button class="btn sm quiet" onclick={newSaveLink}>Make a new link</button>
+                </details>
               {/if}
             </div>
           </div>
           {#if admin}
             <details class="build" open={!app.shortcut}>
-              <summary>{app.shortcut ? 'The household shortcut' : 'Build “Save to Fond” once for the household'}</summary>
+              <summary>{app.shortcut ? 'The household’s Shortcut (admin)' : 'Finish setting up Save to Fond (admin, once)'}</summary>
+              <p class="muted">Every Fond can use the same “Save to Fond”: it holds no address and no key, and asks each person for their save link when they add it. Fond’s repository has it ready to sign in <code class="code">shortcut/</code>. Or build it on your iPhone:</p>
               <ol class="steps">
-                <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>Save to Fond</b>. Tap <b>ⓘ</b>, turn on <b>Show in Share Sheet</b>, and set it to receive <b>URLs</b> and <b>Safari web pages</b>.</li>
-                <li>Add a <b>Text</b> action holding your Fond address, <code class="code">{origin}</code>, and a second <b>Text</b> action holding your key. <button class="btn sm quiet" onclick={copyKey}><KeyRound />{keyCopied ? 'Key copied' : 'Copy a key'}</button></li>
-                <li>
-                  Add <b>Get Contents of URL</b>:
-                  <dl class="kv">
-                    <dt>URL</dt><dd>the address <b>Text</b>, then <code class="code">/api/import/url</code></dd>
-                    <dt>Method</dt><dd><code class="code">POST</code></dd>
-                    <dt>Headers</dt><dd><code class="code">Authorization</code> = <code class="code">Bearer </code> followed by the key <b>Text</b></dd>
-                    <dt>Request Body</dt><dd>JSON, with one text field: <code class="code">url</code> = <b>Shortcut Input</b></dd>
-                  </dl>
-                </li>
-                <li>Add <b>Show Notification</b> with the text “Saved to Fond”.</li>
-                <li>In the shortcut’s <b>ⓘ</b> → <b>Setup</b>, add two <b>Import Questions</b>: one for the address Text (“What’s your Fond address?”) and one for the key Text (“Paste your key from Fond”). Everyone who adds the shortcut is then asked for their own.</li>
-                <li>Tap <b>Share</b> → <b>Copy iCloud Link</b> and paste it here:</li>
+                <li>In <b>Shortcuts</b>, tap <b>+</b> and name it <b>Save to Fond</b>. Tap <b>ⓘ</b>, turn on <b>Show in Share Sheet</b>, and let it receive <b>URLs</b> and <b>Safari web pages</b>.</li>
+                <li>Add a <b>Text</b> action and leave it empty.</li>
+                <li>Add <b>Get Contents of URL</b>. URL: the <b>Text</b>. Method: <code class="code">POST</code>. Request Body: <b>JSON</b>, with a text field <code class="code">url</code> set to <b>Shortcut Input</b>.</li>
+                <li>Add <b>Get Dictionary Value</b> for the key <code class="code">message</code>, then <b>Show Notification</b> with that value.</li>
+                <li>Tap <b>ⓘ</b> → <b>Setup</b>, add an <b>Import Question</b> for the <b>Text</b> action, and ask “Paste your save link from Fond”.</li>
+                <li>Tap <b>Share</b> → <b>Copy iCloud Link</b>, and paste it here:</li>
               </ol>
               <form class="row wrap" onsubmit={saveShortcut}>
                 <input class="input grow" bind:value={shortcutLink} placeholder="https://www.icloud.com/shortcuts/…" inputmode="url" autocomplete="off" />
-                <button class="btn">{app.shortcut ? 'Update' : 'Save'}</button>
+                <button class="btn">{shortcutLink && shortcutLink === app.shortcut ? 'Saved' : 'Save'}</button>
               </form>
-              <p class="hint">Optional, for sites that turn away automated requests: put a second <b>Get Contents of URL</b> first, with its URL set to <b>Shortcut Input</b>, and add a JSON text field <code class="code">html</code> = <b>Contents of URL</b>. The phone then fetches the page itself and hands it to Fond.</p>
-            </details>
-          {:else if !app.shortcut}
-            <details class="build">
-              <summary>Build it yourself</summary>
-              <ol class="steps">
-                <li>Create a key: <button class="btn sm" onclick={copyKey}><KeyRound />{keyCopied ? 'Key copied' : 'Copy your key'}</button></li>
-                <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, name it <b>Save to Fond</b>, tap <b>ⓘ</b>, turn on <b>Show in Share Sheet</b> for <b>URLs</b> and <b>Safari web pages</b>.</li>
-                <li>Add <b>Get Contents of URL</b>: URL <code class="code">{origin}/api/import/url</code>, method <code class="code">POST</code>, header <code class="code">Authorization</code> = <code class="code">Bearer</code> and your key, JSON body <code class="code">url</code> = <b>Shortcut Input</b>.</li>
-              </ol>
+              <p class="hint">Leave the Text action empty when you share it, so your own save link doesn’t travel with the Shortcut.</p>
             </details>
           {/if}
-        </section>
-        <section>
-          <h2>Any desktop browser</h2>
+        {/snippet}
+        {#snippet droid()}
+          <ol class="steps">
+            <li>Open Fond in Chrome, tap the <b>⋮</b> menu and choose <b>Add to Home screen</b>, then <b>Install</b>.</li>
+            <li>On any recipe page, tap <b>Share</b> and pick <b>Fond</b>. The recipe is saved and opens straight away.</li>
+          </ol>
+        {/snippet}
+        {#snippet desk()}
           <p class="muted">Drag this button to your bookmarks bar. Click it on a recipe page to save it.</p>
           <!-- svelte-ignore a11y_invalid_attribute -->
-          <a class="btn" href={bookmarklet} onclick={(e) => e.preventDefault()}>Save to Fond</a>
+          <a class="btn" style:justify-self="start" style:width="fit-content" href={bookmarklet} onclick={(e) => e.preventDefault()}>Save to Fond</a>
           <p class="hint" style:margin-top="10px">The bookmark sends Fond the page your browser has already loaded, so it also works on sites that turn away automated requests and on pages behind a login. On the Recipes page you can also just paste a link with Ctrl/⌘ V.</p>
-        </section>
+        {/snippet}
+        {@const parts = [['ios', 'iPhone and iPad', iphone], ['android', 'Android', droid], ['desk', 'Computer', desk]] as const}
+        {#if mine}
+          {@const first = parts.find((p) => p[0] === mine)!}
+          <section><h2>{first[1]}</h2>{@render first[2]()}</section>
+          <section>
+            <h2 class="small-h">Other devices</h2>
+            {#each parts.filter((p) => p[0] !== mine) as p}
+              <details class="other"><summary>{p[1]}</summary>{@render p[2]()}</details>
+            {/each}
+          </section>
+        {:else}
+          {#each parts as p}
+            <section><h2>{p[1]}</h2>{@render p[2]()}</section>
+          {/each}
+        {/if}
       {:else if current === 'import' && admin}
         {#if job}
           <div class="job" aria-live="polite">
@@ -684,11 +724,26 @@
   .way p { font-size: 0.9rem; color: var(--ink-2); line-height: 1.5; }
   .tag { justify-self: start; padding: 2px 9px; border-radius: 999px; background: var(--wash); color: var(--bay); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
   .steps.tight { gap: 12px; }
-  .steps.tight li { display: block; }
+  .steps.tight li { display: list-item; }
   .build { margin-top: 6px; padding: 14px 16px; border-radius: var(--r-l); background: var(--sunk); }
   .build summary { cursor: pointer; font-weight: 650; }
   .build[open] summary { margin-bottom: 12px; }
   .build form { margin: 4px 0 10px; }
+  .build > p.muted { margin-bottom: 12px; font-size: 0.92rem; }
+  .hint.block { display: block; margin-top: 6px; }
+  .glyph :global(svg) { width: 1em; height: 1em; vertical-align: -0.12em; color: var(--bay); }
+  .using { display: grid; gap: 6px; margin-top: 4px; padding: 12px 14px; border-radius: var(--r-m); background: var(--sunk); }
+  .using b { font-size: 0.9rem; }
+  .using p { font-size: 0.88rem; }
+  .mylink { margin-top: 4px; font-size: 0.9rem; }
+  .mylink summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+  .mylink[open] { display: grid; gap: 8px; }
+  .mylink .row input { font-size: 0.8rem; min-height: 38px; }
+  .mylink .btn.quiet { justify-self: start; padding-left: 0; color: var(--tomato); }
+  .other { padding: 12px 0; border-top: 1px solid var(--line); }
+  .other summary { cursor: pointer; font-weight: 650; }
+  .other[open] summary { margin-bottom: 12px; }
+  .small-h { font-size: 1.15rem !important; }
   .job { display: grid; gap: 8px; padding: 16px 18px; border-radius: var(--r-l); background: var(--butter-soft); animation: rise 0.3s var(--ease) both; }
   .apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .apps li { display: grid; gap: 4px; padding: 13px 15px; border-radius: var(--r-m); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }

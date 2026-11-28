@@ -58,7 +58,7 @@
 {#if show}
   <div class="dock" transition:fly={{ y: 24, duration: 220 }}>
     <div class="prompt" role="dialog" aria-label="Save a copied link">
-      <button class="go" onclick={save}><ClipboardPaste /><span><b>Save a link you copied?</b><small>Copied a recipe in Safari? Tap to add it.</small></span></button>
+      <button class="go" onclick={save}><ClipboardPaste /><span><b>Save a link you copied?</b><small>Tap here, then tap <b>Paste</b> when it appears.</small></span></button>
       <button class="icon-btn" onclick={() => (show = false)} aria-label="Not now"><X /></button>
       <button class="never" onclick={never}>Don’t ask again</button>
     </div>
@@ -73,5 +73,6 @@
   .go span { display: grid; }
   .go b { font-size: 0.98rem; }
   .go small { font-size: 0.8rem; color: var(--ink-3); }
+  .go small b { font-size: inherit; color: var(--ink-2); }
   .never { flex-basis: 100%; margin: 2px 0 0 44px; padding: 6px 10px 4px 0; text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--ink-3); border-top: 1px solid var(--line); }
 </style>

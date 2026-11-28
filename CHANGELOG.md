@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Saving from an iPhone, made plain
+
+- **Save from your phone** shows your own phone's instructions first, as numbered steps, with what the iPhone will ask along the way (the **Paste** button, **Always Allow**) and how to use it once it's set up. Other devices fold away.
+- **Set up Save to Fond** is one button: it copies your save link and opens the Shortcut, which asks for that one thing. Nothing to type.
+- **Save links.** Each person has one: it saves recipes as them and can do nothing else, so it is safe inside a Shortcut. It stays the same on every phone, and **Make a new link** retires it.
+- **One Shortcut for every Fond**, in `shortcut/`, to sign once on a Mac. It loads the page on the phone, so sites that turn servers away still save, and its notification says what happened: saved, already in Fond, or no recipe found (the link is then kept, to fill in later).
+- Members no longer see the build-it-yourself steps; the copied-link card says to tap **Paste**.
+
 ## 3.1.0
 
 Cook mode, easier saving from an iPhone, and a shopping list that stays in step between phones.

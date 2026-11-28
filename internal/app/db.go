@@ -207,6 +207,13 @@ func (s *Store) migrate() error {
 			return err
 		}
 	}
+	// Each person's save link: a key that can save a recipe from a link and do nothing else, so it can sit
+	// inside a Shortcut on a phone.
+	if !s.hasColumn("users", "save_key") {
+		if _, err := s.db.Exec(`ALTER TABLE users ADD COLUMN save_key TEXT NOT NULL DEFAULT ''`); err != nil {
+			return err
+		}
+	}
 	if !s.hasColumn("meal_plan", "shopped") {
 		if _, err := s.db.Exec(`ALTER TABLE meal_plan ADD COLUMN shopped REAL NOT NULL DEFAULT -1`); err != nil {
 			return err

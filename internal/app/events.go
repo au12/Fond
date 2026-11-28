@@ -128,9 +128,23 @@ func (s *Server) setShortcut(w http.ResponseWriter, r *http.Request, _ *User) er
 	if !validShortcutLink(in.URL) {
 		return fail(400, "That isn't an iCloud shortcut link. They start with https://www.icloud.com/shortcuts/")
 	}
-	if err := s.store.SetSetting("shortcut_url", in.URL); err != nil {
+	if err := s.store.SetSetting("shortcut_link", in.URL); err != nil {
 		return err
 	}
-	s.writeJSON(w, r, 200, map[string]string{"url": in.URL})
+	s.writeJSON(w, r, 200, map[string]string{"url": s.shortcutLink()})
 	return nil
+}
+
+// DefaultShortcut is the iCloud link of the signed "Save to Fond" Shortcut that ships with Fond (built
+// from shortcut/, see shortcut/README.md). It asks for nothing but a person's save link, so every Fond
+// can use the same one. A household can still point Fond at a Shortcut of its own in Settings.
+const DefaultShortcut = ""
+
+func (s *Server) shortcutLink() string {
+	// "shortcut_link" holds a Shortcut that asks for a save link. (The older "shortcut_url" asked for an
+	// address and a key; those Shortcuts keep working on the phones that have them, but aren't offered.)
+	if own := s.store.Setting("shortcut_link"); own != "" {
+		return own
+	}
+	return DefaultShortcut
 }

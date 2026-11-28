@@ -383,3 +383,43 @@ func TestEvents(t *testing.T) {
 		t.Fatal("no event arrived")
 	}
 }
+
+func TestSaveLink(t *testing.T) {
+	c, _ := setupCook(t)
+	_, a := c.do("GET", "/api/me/savelink", nil)
+	path, _ := a["path"].(string)
+	if len(path) < 30 {
+		t.Fatalf("save link = %v", a)
+	}
+	if _, again := c.do("GET", "/api/me/savelink", nil); again["path"] != path {
+		t.Fatal("the save link should stay the same until it is replaced")
+	}
+	anon := &client{t: t, c: &http.Client{}, base: c.base}
+	page := `<html><head><title>Toast</title><script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Cinnamon Toast","recipeIngredient":["2 slices bread","1 tbsp butter"],"recipeInstructions":["Toast the bread.","Butter it."]}</script></head><body></body></html>`
+	_, out := anon.do("POST", path, map[string]string{"url": "https://example.com/toast", "html": page})
+	if out["ok"] != true || out["message"] != "Saved “Cinnamon Toast” to Fond." {
+		t.Fatalf("save = %v", out)
+	}
+	if _, out = anon.do("POST", path, map[string]string{"url": "https://example.com/toast", "html": page}); out["message"] != "“Cinnamon Toast” is already in Fond." {
+		t.Fatalf("again = %v", out)
+	}
+	// A page with no recipe keeps the link. (The address is private, so Fond won't fetch it itself either.)
+	if _, out = anon.do("POST", path, map[string]string{"url": "http://127.0.0.1/blog", "html": "<html><head><title>My blog</title></head><body>Hello</body></html>"}); out["ok"] != true || out["title"] != "My blog" {
+		t.Fatalf("no recipe = %v", out)
+	}
+	// It saves and nothing else: no reading, and the cookie-less key works only at its own address.
+	if code, _ := anon.do("GET", path, nil); code == 200 {
+		t.Fatalf("GET save link = %d", code)
+	}
+	if _, out = anon.do("POST", "/api/save/fs_nottherightkeyatall", map[string]string{"url": "https://example.com/x"}); out["ok"] == true || out["message"] == "" {
+		t.Fatalf("bad key = %v", out)
+	}
+	// A new link retires the old one.
+	_, b := c.do("POST", "/api/me/savelink", nil)
+	if b["path"] == path {
+		t.Fatal("a new save link was not made")
+	}
+	if _, out = anon.do("POST", path, map[string]string{"url": "https://example.com/toast2", "html": page}); out["ok"] == true {
+		t.Fatalf("old link still works: %v", out)
+	}
+}

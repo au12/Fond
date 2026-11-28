@@ -126,9 +126,9 @@ Point the proxy at port `8080` and set `FOND_BASE_URL` to the public address so 
 
 **Android.** Open Fond in Chrome and choose **Add to Home screen → Install**. Fond then appears in the share sheet of every app.
 
-**iPhone and iPad, no setup.** In Safari tap **Share → Copy** and switch back to Fond: it offers to save the link you copied. **+ → Save the link you copied** does the same at any time.
+**iPhone and iPad, no setup.** In Safari tap **Share → Copy** and switch back to Fond: it offers to save the link you copied (tap **Paste** when the iPhone asks). **+ → Save the link you copied** does the same at any time.
 
-**iPhone and iPad, from the share sheet.** Safari does not let web apps appear in the share sheet, so Fond uses a Shortcut. An admin builds it once from the steps in **Settings → Save from your phone** and pastes its iCloud link there; everyone else then adds it in two taps: **Copy your key**, then **Add “Save to Fond”**, and the Shortcut asks for the key once.
+**iPhone and iPad, from the Share menu.** Safari does not let web apps into the Share menu, so Fond uses a Shortcut, the same one for every Fond: it holds no address and no key, and asks each person for their own *save link*, a link that can save recipes as them and do nothing else. In **Settings → Save from your phone**, **Set up Save to Fond** copies that link and opens the Shortcut; tap **Add Shortcut** and paste. After that it's **Share → Save to Fond** on any recipe, with a notification when it's saved. An admin makes the Shortcut available once, from [shortcut/](shortcut/README.md) or by building it from the steps in Settings.
 
 **Desktop.** Drag the “Save to Fond” bookmark from the same settings page to your bookmarks bar, or just paste a link on the library page. The bookmark hands Fond the page your browser has already loaded, so it also works behind logins and on sites that refuse requests from servers.
 
