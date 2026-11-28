@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.1.1
+
+Saving from an iPhone, made plain: one button to set up, nothing to type.
 
 ### Saving from an iPhone, made plain
 

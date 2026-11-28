@@ -1,15 +1,14 @@
-Fond 3.1 — cook a recipe one step at a time, save from an iPhone without setup, and share one shopping list that keeps up.
+Fond 3.1.1 — saving from an iPhone, made plain.
 
-- **Cook mode.** **Start cooking** opens the recipe full screen, one step at a time in big type, with the ingredients that step uses beside it and its timers front and centre. Swipe, tap **Next** or use the arrow keys. Fond picks up at the first step not yet done, and keeps the screen awake.
-- **Saving from an iPhone, no setup.** Copy a recipe's link in Safari and switch back to Fond: it offers to save it. **+ → Save the link you copied** does the same any time.
-- **“Save to Fond” in two taps.** An admin builds the Shortcut once and saves its iCloud link in **Settings → Save from your phone**. Everyone else copies their key and adds it.
-- **Shop for this week, once.** The plan remembers what it put on the shopping list. Meals already there are marked and left out, and a meal whose servings changed replaces its lines instead of adding them again.
-- **One list, every phone.** The shopping list and the plan update live everywhere you're signed in. With no signal in the shop, ticks and new lines wait on the phone and sync when it reconnects. **Share** sends the list as text to Messages or Reminders.
+- **One button to set up “Save to Fond”.** **Settings → Save from your phone → Set up Save to Fond** copies your save link and opens the Shortcut. Tap **Add Shortcut**, paste, done. Nothing to type.
+- **Save links.** Each person has one. It saves recipes as them and can do nothing else, so it's safe inside a Shortcut, and **Make a new link** retires it.
+- **One Shortcut for every Fond.** It holds no address and no key, loads the page on the phone (so sites that turn servers away still save) and says what happened in a notification: saved, already in Fond, or no recipe found, in which case the link is kept to fill in later. It's in [`shortcut/`](https://github.com/au12/fond/tree/main/shortcut) to sign once on a Mac.
+- **Clearer steps.** Your own phone's instructions come first, numbered, with what the iPhone will ask along the way (**Paste**, **Always Allow**) and how to use it afterwards. Other devices fold away, and members no longer see the build-it-yourself steps.
 
 ```sh
-docker run -d --name fond -p 8080:8080 -v ./data:/data ghcr.io/au12/fond:3.1.0
+docker run -d --name fond -p 8080:8080 -v ./data:/data ghcr.io/au12/fond:3.1.1
 ```
 
-Upgrading from 3.0 needs nothing but the new image: the database is migrated on first start. Live updates use a long-lived connection; behind nginx, Nginx Proxy Manager or SWAG they work as is, and the list still catches up every 20 seconds if a proxy holds the connection back.
+Upgrading needs nothing but the new image. An admin makes the Shortcut available once: sign `shortcut/Save to Fond.shortcut` on a Mac and paste its iCloud link into Settings (see [shortcut/README.md](https://github.com/au12/fond/blob/main/shortcut/README.md)). Shortcuts set up with an address and key before 3.1.1 keep working.
 
-See the [README](https://github.com/au12/fond#readme) and the [changelog](https://github.com/au12/fond/blob/main/CHANGELOG.md) for details.
+See the [changelog](https://github.com/au12/fond/blob/main/CHANGELOG.md) for details.
