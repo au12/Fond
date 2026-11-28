@@ -26,37 +26,37 @@
 - **Light.** A ~21 MB image, about 30 MB of RAM, and a 152 KB (gzipped) web app, plus 26 KB for the ingredient table. No external database, cache or queue.
 - **Safe to put on the internet.** Two-step sign-in with an authenticator app, and more. See [Security](#security).
 
-| Cooking | Nutrition |
+| Cooking | Cook mode |
 | --- | --- |
-| ![Ticked ingredients, a completed step and a running timer](docs/screenshots/desktop-cooking.jpg) | ![Nutrition per serving, worked out from the ingredients](docs/screenshots/desktop-nutrition.jpg) |
-| **The week's plan** | **A shopping list that adds up** |
-| ![A week of meals](docs/screenshots/desktop-plan.jpg) | ![The shopping list, with lines for the same food joined](docs/screenshots/desktop-shopping.jpg) |
-| **Cookbooks** | **Reading a cookbook** |
-| ![Cookbook shelf](docs/screenshots/desktop-cookbooks.jpg) | ![A cookbook open at a recipe, the photograph on the facing page](docs/screenshots/desktop-book.jpg) |
-| **A cover that opens** | **A cookbook shared by link** |
-| ![A leather-bound cookbook, closed](docs/screenshots/desktop-book-cover.jpg) | ![A shared cookbook, read by a guest](docs/screenshots/desktop-shared-cookbook.jpg) |
-| **Printing a recipe** | **Printing a cookbook** |
-| ![Print preview of a recipe on letter paper](docs/screenshots/desktop-print.jpg) | ![Print preview of a cookbook on 6 x 9 pages](docs/screenshots/desktop-print-book.jpg) |
+| ![Ticked ingredients, a completed step and a running timer](docs/screenshots/desktop-cooking.jpg) | ![Cook mode: one step in big type, its ingredients beside it and its timer running](docs/screenshots/desktop-cookmode.jpg) |
+| **Nutrition** | **The week's plan** |
+| ![Nutrition per serving, worked out from the ingredients](docs/screenshots/desktop-nutrition.jpg) | ![A week of meals](docs/screenshots/desktop-plan.jpg) |
+| **A shopping list that adds up** | **Cookbooks** |
+| ![The shopping list, with lines for the same food joined](docs/screenshots/desktop-shopping.jpg) | ![Cookbook shelf](docs/screenshots/desktop-cookbooks.jpg) |
+| **Reading a cookbook** | **A cover that opens** |
+| ![A cookbook open at a recipe, the photograph on the facing page](docs/screenshots/desktop-book.jpg) | ![A leather-bound cookbook, closed](docs/screenshots/desktop-book-cover.jpg) |
+| **A cookbook shared by link** | **Printing a recipe** |
+| ![A shared cookbook, read by a guest](docs/screenshots/desktop-shared-cookbook.jpg) | ![Print preview of a recipe on letter paper](docs/screenshots/desktop-print.jpg) |
+| **Printing a cookbook** | **A recipe's history** |
+| ![Print preview of a cookbook on 6 x 9 pages](docs/screenshots/desktop-print-book.jpg) | ![A recipe's history, showing what changed in one version](docs/screenshots/desktop-history.jpg) |
 
 | **Weighing** | **Where each weight comes from** |
 | --- | --- |
 | ![A recipe written in cups, shown in grams with baker's percentages](docs/screenshots/desktop-weigh.jpg) | ![The Weights sheet, with the kosher salt judgement](docs/screenshots/desktop-weights.jpg) |
-
-![A recipe's history, showing what changed in one version](docs/screenshots/desktop-history.jpg)
 
 <p align="center">
   <img src="docs/screenshots/mobile-library.jpg" width="19%" alt="Library on a phone">
   <img src="docs/screenshots/mobile-recipe.jpg" width="19%" alt="Recipe on a phone">
   <img src="docs/screenshots/mobile-weigh.jpg" width="19%" alt="A recipe shown by weight on a phone">
   <img src="docs/screenshots/mobile-cooking.jpg" width="19%" alt="Cooking with a timer running on a phone">
-  <img src="docs/screenshots/mobile-add.jpg" width="19%" alt="Adding a recipe on a phone">
+  <img src="docs/screenshots/mobile-cookmode.jpg" width="19%" alt="Cook mode on a phone">
 </p>
 <p align="center">
+  <img src="docs/screenshots/mobile-add.jpg" width="19%" alt="Adding a recipe on a phone">
   <img src="docs/screenshots/mobile-plan.jpg" width="19%" alt="The meal plan on a phone">
   <img src="docs/screenshots/mobile-shopping.jpg" width="19%" alt="The shopping list on a phone">
   <img src="docs/screenshots/mobile-book.jpg" width="19%" alt="Reading a cookbook on a phone">
   <img src="docs/screenshots/mobile-print.jpg" width="19%" alt="Print preview on a phone">
-  <img src="docs/screenshots/mobile-history.jpg" width="19%" alt="Recipe history on a phone">
 </p>
 
 ## Fond, Mealie and Tandoor

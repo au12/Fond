@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.1.0
+
+Cook mode, easier saving from an iPhone, and a shopping list that stays in step between phones.
 
 ### Cook mode
 
