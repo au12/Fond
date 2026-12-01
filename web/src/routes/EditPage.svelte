@@ -1,5 +1,6 @@
 <script lang="ts">
   import ResolveSheet from '../components/ResolveSheet.svelte';
+  import Sheet from '../components/Sheet.svelte';
   import TagInput from '../components/TagInput.svelte';
   import { api, del, get, img, post, put } from '../lib/api';
   import { grow } from '../lib/grow';
@@ -36,6 +37,7 @@
   let fileInput: HTMLInputElement;
   let dirty = $state(false);
   let versionNote = $state('');
+  let askNote = $state(false);
   let resolving = $state(false);
   let resolveLine = $state('');
 
@@ -113,10 +115,16 @@
     dirty = true;
   }
 
-  async function save(e?: Event) {
+  // A save that makes a new version without a note asks for one first. The note stays optional:
+  // saving from the prompt with the box left empty goes ahead as before.
+  async function save(e?: Event, noteAsked = false) {
     e?.preventDefault();
     if (busy) return;
     if (!title.trim()) return toast('Give the recipe a title first', { bad: true });
+    if (newVersion && !versionNote.trim() && !noteAsked) {
+      askNote = true;
+      return;
+    }
     busy = true;
     const body = {
       ...(original ?? {}),
@@ -136,6 +144,7 @@
         await api('POST', `/recipes/${saved.id}/image`, fd);
       } else if (removeImage && image) await del(`/recipes/${saved.id}/image`);
       dirty = false;
+      askNote = false;
       await loadRecipes();
       go(recipePath(saved), { replace: true });
       toast(id ? 'Changes saved' : 'Recipe saved');
@@ -147,7 +156,7 @@
   }
 
   function key(e: KeyboardEvent) {
-    if ((e.metaKey || e.ctrlKey) && e.key === 's') save(e);
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') save(e, askNote);
   }
   function paste(e: ClipboardEvent) {
     const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
@@ -231,6 +240,20 @@
     </div>
   {/if}
 </form>
+
+<Sheet bind:open={askNote} title="What changed?">
+  {#if original}
+    <form class="stack" onsubmit={(e) => save(e, true)}>
+      <p class="muted">This save becomes version {original.version + 1}. A quick note makes it easy to tell versions apart in the history later. It’s optional, so leave it blank to save as is.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="input" bind:value={versionNote} maxlength="120" placeholder="Less sugar, longer bake…" aria-label="What changed" autofocus />
+      <div class="row" style:justify-content="flex-end">
+        <button type="button" class="btn quiet" onclick={() => (askNote = false)}>Keep editing</button>
+        <button class="btn primary" disabled={busy}>{#if busy}<span class="spin" style="display:grid"><Loader /></span>{/if}{versionNote.trim() ? 'Save' : 'Save without a note'}</button>
+      </div>
+    </form>
+  {/if}
+</Sheet>
 
 <ResolveSheet bind:open={resolving} line={resolveLine} options={{ flour: prefs().flour }} />
 

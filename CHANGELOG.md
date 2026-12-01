@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **What changed?** Saving a new version of a recipe without a note now asks for one in a small prompt first. It's still optional: **Save without a note** goes ahead as before, and **Keep editing** goes back to the recipe.
+
 ## 3.1.1
 
 Saving from an iPhone, made plain: one button to set up, nothing to type.
