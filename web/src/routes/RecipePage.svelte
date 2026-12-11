@@ -1,16 +1,19 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { slide } from 'svelte/transition';
+  import FormulaSheet from '../components/FormulaSheet.svelte';
   import NutritionPanel from '../components/NutritionPanel.svelte';
   import PlanSheet from '../components/PlanSheet.svelte';
   import Photo from '../components/Photo.svelte';
   import ResolveSheet from '../components/ResolveSheet.svelte';
   import Rich from '../components/Rich.svelte';
+  import RoleSheet from '../components/RoleSheet.svelte';
   import Sheet from '../components/Sheet.svelte';
   import ShareSheet from '../components/ShareSheet.svelte';
   import { del, get, post, put } from '../lib/api';
   import { cookState, resetCook, saveCook } from '../lib/cook.svelte';
-  import { bakers, formatNumber, parseIngredient, show, withWeight, type Fix, type System } from '../lib/ingredients';
+  import { bakers, ofFlour, percentText, roleLabel, sectionsOf, type Role } from '../lib/formula';
+  import { formatNumber, parseIngredient, show, withWeight, type Fix, type System } from '../lib/ingredients';
   import { saltFor } from '../lib/salt';
   import { app, go, loadCookbooks, loadRecipes, oops, prefs, recipePath, savePrefs, timeAgo, toast } from '../lib/state.svelte';
   import { clock, minutesLabel, tokenize } from '../lib/steps';
@@ -29,6 +32,9 @@
   let weightsOpen = $state(false);
   let resolveOpen = $state(false);
   let resolveLine = $state('');
+  let formulaOpen = $state(false);
+  let roleOpen = $state(false);
+  let roleAt = $state(-1);
   let writing = $state(false);
   let menu = $state(false);
   let sharing = $state(false);
@@ -65,7 +71,10 @@
   const parsed = $derived((r?.ingredients ?? []).map((l) => (l.h ? null : parseIngredient(l.text))));
   const items = $derived(parsed.filter((p) => p != null));
   const shown = $derived(parsed.map((p) => (p ? show(p, opts) : null)));
-  const bake = $derived(bakers(items, { ...wopts, flourLines: r?.extra?.flour ?? {}, starter: r?.extra?.starter }));
+  const bake = $derived(bakers(items, {
+    ...wopts, roles: r?.extra?.roles, flourLines: r?.extra?.flour, starter: r?.extra?.starter,
+    sections: sectionsOf(r?.ingredients ?? []), title: r ? `${r.title} ${r.tags.join(' ')}` : '',
+  }));
   const canBake = $derived(bake.flour > 0 && bake.rows.filter((x) => x.grams != null).length >= 2);
   // What weighing can and cannot do for this recipe, whichever view is showing.
   const byWeight = $derived(parsed.map((p) => (p ? show(p, { ...opts, system: 'metric', weigh: true }) : null)));
@@ -107,6 +116,10 @@
   }
   function setFlour(g: number) {
     if (g > 0 && bake.flour > 0) setScale(g / bake.flour);
+  }
+  /** "I need 1,500 g of dough": the formula scaled to a yield. */
+  function setTotal(g: number) {
+    if (g > 0 && bake.total > 0) setScale(g / bake.total);
   }
 
   function tickIng(i: number) {
@@ -220,7 +233,20 @@
       oops(e);
     }
   }
-  const toggleFlour = (raw: string, on: boolean) => saveExtra({ flour: { ...(r?.extra?.flour ?? {}), [raw]: on } });
+  /** Sets how a line counts in the baker's formula, or with null hands it back to Fond. */
+  function setRole(raw: string, role: Role | null) {
+    const roles = { ...(r?.extra?.roles ?? {}) };
+    if (role) roles[raw] = role;
+    else delete roles[raw];
+    // An old flour mark on the line would speak over the new choice.
+    const flour = { ...(r?.extra?.flour ?? {}) };
+    delete flour[raw];
+    saveExtra({ roles, flour });
+  }
+  function countAs(index: number) {
+    roleAt = index;
+    roleOpen = true;
+  }
   function toggleBaker() {
     baker = !baker;
     saveExtra({ baker });
@@ -257,7 +283,7 @@
     try {
       const saved = await put<Recipe>(`/recipes/${id}`, {
         ...r, ingredients, versionNote: 'Weights added',
-        extra: { ...(r.extra ?? {}), flour: rekey(r.extra?.flour), fixes: rekey(r.extra?.fixes) },
+        extra: { ...(r.extra ?? {}), roles: rekey(r.extra?.roles), flour: rekey(r.extra?.flour), fixes: rekey(r.extra?.fixes) },
       });
       saved.shareToken ??= '';
       r = saved;
@@ -376,9 +402,11 @@
         {#if baker && canBake}
           <div class="bakerbox" transition:slide={{ duration: 200 }}>
             <label><span>Flour</span><b><input class="num" type="number" inputmode="decimal" min="1" value={Math.round(bake.flour * cook.scale)} onchange={(e) => setFlour(+e.currentTarget.value)} aria-label="Total flour in grams" />g</b></label>
-            {#if bake.hydration != null}<div><span>Hydration</span><b class="num">{Math.round(bake.hydration)}%</b></div>{/if}
+            <label title="The weight of dough or batter to make"><span>Total</span><b><input class="num" type="number" inputmode="decimal" min="1" value={Math.round(bake.total * cook.scale)} onchange={(e) => setTotal(+e.currentTarget.value)} aria-label="Total weight to make, in grams" />g</b></label>
+            {#if bake.hydration != null}<div title="Water in the dough against the flour: the liquids, and the water inside eggs, butter and syrups"><span>Hydration</span><b class="num">{Math.round(bake.hydration)}%</b></div>{/if}
+            {#if bake.groups.sugar > 0}<div title="Sugars and syrups, as weighed"><span>Sugar</span><b class="num">{percentText(ofFlour(bake, bake.groups.sugar))}</b></div>{/if}
+            {#if bake.groups.fat > 0}<div title="Butter, shortening and oil, as weighed"><span>Fat</span><b class="num">{percentText(ofFlour(bake, bake.groups.fat))}</b></div>{/if}
             {#if bake.saltPercent != null}<div><span>Salt</span><b class="num">{salt && !r.extra?.salt ? '≈ ' : ''}{+bake.saltPercent.toFixed(1)}%</b></div>{/if}
-            <div><span>Total</span><b class="num">{Math.round(bake.total * cook.scale)} g</b></div>
             {#if bake.hasStarter}
               <label title="How wet the starter or preferment is: water as a percentage of its flour"><span>Starter at</span><b><input class="num" type="number" inputmode="decimal" min="40" max="500" value={r.extra?.starter ?? 100} onchange={(e) => setStarter(+e.currentTarget.value)} aria-label="Starter hydration in percent" />%</b></label>
             {/if}
@@ -388,6 +416,7 @@
                 <button onclick={() => { weighing = true; weightsOpen = true; }}>Fix</button>
               </p>
             {/if}
+            <button class="more" onclick={() => (formulaOpen = true)}>Full formula<ChevronRight /></button>
           </div>
         {/if}
         <ul>
@@ -407,9 +436,13 @@
                   <button class="ask" onclick={() => resolve(line.text)} aria-label="Fond can’t weigh this yet. Tell it how." title="Fond can’t weigh this yet"><CircleHelp /></button>
                 {/if}
                 {#if baker && canBake}
-                  <button class="pct num" class:flour={row.flour} onclick={() => toggleFlour(p.raw, !row.flour)} title={row.flour ? 'Counted as flour. Tap to change.' : 'Tap to count this as flour'}>
-                    {#if row.flour}<Wheat />{/if}{row.percent != null ? (row.percent < 10 ? +row.percent.toFixed(1) : Math.round(row.percent)) + '%' : '–'}
-                  </button>
+                  {#if row.grams != null && row.role}
+                    <button class="pct num" class:flour={row.flour} onclick={() => countAs(items.indexOf(p))} title={`Counted as: ${roleLabel(row.role).toLowerCase()}. Tap to change.`}>
+                      {#if row.flour}<Wheat />{/if}{percentText(row.percent)}
+                    </button>
+                  {:else}
+                    <span class="pct num" title="Not weighed, so not in the formula">–</span>
+                  {/if}
                 {/if}
               </li>
             {/if}
@@ -533,6 +566,9 @@
 
   <ResolveSheet bind:open={resolveOpen} line={resolveLine} options={wopts} canScope onfix={setFix} />
 
+  <FormulaSheet bind:open={formulaOpen} {bake} scale={cook.scale} starter={r.extra?.starter ?? 100} onrole={countAs} />
+  <RoleSheet bind:open={roleOpen} line={items[roleAt]?.raw ?? ''} row={bake.rows[roleAt] ?? null} scale={cook.scale} onpick={(role) => setRole(items[roleAt].raw, role)} />
+
   <Sheet bind:open={shopOpen} title="Add to shopping list">
     <div class="stack">
       <div class="books">
@@ -618,6 +654,9 @@
   .bakerbox input::-webkit-outer-spin-button, .bakerbox input::-webkit-inner-spin-button { appearance: none; margin: 0; }
   .bakerbox .gap { grid-column: 1 / -1; font-size: 0.84rem; color: var(--ink-2); }
   .bakerbox .gap button { margin-left: 4px; font-weight: 700; color: var(--bay); text-decoration: underline; text-underline-offset: 3px; }
+  .bakerbox .more { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: 0 -14px -12px; padding: 10px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); border-radius: 0 0 var(--r-m) var(--r-m); font-size: 0.88rem; font-weight: 700; color: var(--bay); transition: background 0.15s; }
+  .bakerbox .more:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .bakerbox .more :global(svg) { width: 16px; height: 16px; }
   .weighline { display: flex; align-items: center; gap: 8px; width: 100%; margin: -4px 0 8px; padding: 9px 12px; border-radius: var(--r-m); background: var(--wash); font-size: 0.9rem; color: var(--ink-2); text-align: left; transition: background 0.15s; }
   .weighline:hover { background: color-mix(in srgb, var(--wash) 70%, var(--line-2)); }
   .weighline span { flex: 1; }

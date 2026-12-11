@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Baker's percentages, read the way a bakeshop writes a formula.
+
+### Baker's percentages
+
+- **A stray tap can't move the flour.** Tapping an ingredient's percentage used to mark it as flour on the spot, which quietly changed every figure in the recipe. It now opens **How to count this**. Old flour marks on eggs, liquids, fats, sugars, salt and leavening are ignored, so a recipe that was knocked off puts itself right.
+- **Every ingredient has a role**: flour, starter, liquid, eggs, fat, sugar, leavening, salt, other, add-in, or on the side. Fond reads it from the line and you can overrule it for the recipe. Chocolate is folded in for cookies and melted in for brownies and cakes.
+- **Sugar and fat** join flour, hydration and salt in the baker's box, as weighed.
+- **Type the total.** "Make 1,500 g of dough" scales the recipe, as typing the flour does.
+- **Full formula** lists each group with its ingredients, weights and percentages, and the formula total. **In the mix** counts the water, fat and sugar inside each ingredient (butter is about 81% fat and 16% water), so two recipes compare on the same footing. **Balance** sets sugar against flour, fat against eggs, and eggs and liquids against flour.
+- **Fillings, frostings, glazes and toppings are left out** of the formula: ingredients under a heading such as “For the frosting”, and lines that say they are “for the egg wash” or “to finish”.
+- **Hydration counts what is wet.** Vanilla and other extracts now count. Cheese, and fruit and vegetables in pieces, no longer do; mashed, puréed and grated ones still do.
+- A gluten-free flour blend counts as flour. A starter shows how much of the flour it brings.
+
+The method follows Wayne Gisslen's *Professional Baking*.
+
 ## 3.2.0
 
 Editing a recipe is rebuilt: ingredients and steps are rows you type into and drag. The phone layout is tidied along the way.

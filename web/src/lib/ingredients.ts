@@ -1,9 +1,9 @@
 // Ingredient understanding. Recipes store ingredients as plain text; this
 // module reads a line like "2 1/2 cups (300 g) flour, sifted" and can scale
-// it, convert it between measurement systems, and weigh it for baker's maths.
-// What an ingredient weighs comes from the dictionary in ./foods.
+// it, convert it between measurement systems, and weigh it. What an ingredient
+// weighs comes from the dictionary in ./foods; baker's maths is in ./formula.
 
-import { basisText, densityOf, eachOf, foodById, matchFood, type Food, type Match } from './foods';
+import { basisText, densityOf, eachOf, foodById, matchFood, type Match } from './foods';
 
 export type System = 'original' | 'metric' | 'us';
 
@@ -708,119 +708,4 @@ export function withWeight(p: Parsed, o: WeighOptions = {}): string | null {
   const at = p.raw.indexOf(p.head) + p.head.length;
   if (!p.head || at < p.head.length) return null;
   return `${p.raw.slice(0, at)} (${r.text} ${r.unit})${p.raw.slice(at)}`;
-}
-
-// ---------------------------------------------------------------- baker's maths
-
-const NOT_FLOUR = /tortilla|for dusting|for the (work )?surface|for rolling|for kneading|to dust/i;
-// Used only for ingredients the dictionary does not know.
-const WATER_SHARE: [RegExp, number][] = [
-  [/starter|levain|poolish|biga/, 0.5], [/egg yolk/, 0.5], [/egg white/, 0.88], [/eggs?\b/, 0.75], [/buttermilk/, 0.9], [/butter/, 0.16],
-  [/cream cheese/, 0.5], [/(heavy|double|whipping) cream/, 0.58], [/sour cream/, 0.72], [/yogh?urt|kefir/, 0.85], [/milk/, 0.87],
-  [/honey|syrup|molasses/, 0.18], [/oil|shortening|lard/, 0], [/water|beer|coffee|juice|stock|broth|wine/, 1],
-];
-/** Categories whose water does not count towards a dough's hydration. */
-const DRY = new Set(['flour', 'starch', 'sugar', 'salt', 'leaven', 'spice', 'herb', 'nut', 'seed', 'grain', 'baking', 'bread', 'misc']);
-
-export function looksLikeFlour(name: string): boolean {
-  return /flour|semolina|\bmeal\b/i.test(name) && !NOT_FLOUR.test(name);
-}
-
-export interface BakerRow {
-  grams: number | null;
-  flour: boolean;
-  percent: number | null;
-  /** The line has an amount but Fond cannot weigh it, so the totals leave it out. */
-  missing: boolean;
-  salt: boolean;
-}
-
-export interface BakerOptions extends WeighOptions {
-  /** Per-line corrections to the automatic flour detection, keyed by the line as written. */
-  flourLines?: Record<string, boolean>;
-  /** Hydration of a starter or preferment, in percent of its flour. Default 100. */
-  starter?: number;
-}
-
-export interface Baker {
-  rows: BakerRow[];
-  /** Total flour in grams, including the flour inside a starter. */
-  flour: number;
-  total: number;
-  hydration: number | null;
-  /** Salt in grams and as a share of flour. */
-  salt: number;
-  saltPercent: number | null;
-  /** Every flour line could be weighed, so the percentages can be trusted. */
-  complete: boolean;
-  /** Names of lines the totals had to leave out. */
-  missing: string[];
-  hasStarter: boolean;
-}
-
-/**
- * Baker's percentages: every ingredient as a share of total flour weight.
- * A starter counts partly as flour and partly as water, by its hydration.
- */
-export function bakers(items: Parsed[], opts: BakerOptions | Record<string, boolean> = {}): Baker {
-  // Older callers pass the flour overrides directly.
-  const o: BakerOptions = 'flourLines' in opts || 'fixes' in opts || 'flour' in opts || 'salt' in opts || 'starter' in opts ? (opts as BakerOptions) : { flourLines: opts as Record<string, boolean> };
-  const h = Math.max(0, o.starter ?? 100) / 100;
-  let flourTotal = 0;
-  let water = 0;
-  let total = 0;
-  let salt = 0;
-  let complete = true;
-  let hasStarter = false;
-  const missing: string[] = [];
-  const rows: BakerRow[] = items.map((p) => {
-    const w = weigh(p, o);
-    const m = w?.match ?? lookup(p, o);
-    const food: Food | null = m.food;
-    const name = p.rest.toLowerCase();
-    const auto = food ? !!food.f && !m.skip : looksLikeFlour(p.rest);
-    const flour = o.flourLines?.[p.raw] ?? auto;
-    const isSalt = food?.c === 'salt';
-    const g = w ? w.g : null;
-    const wants = p.qty != null && !m.skip && (p.unit?.kind === 'volume' || p.unit?.kind === 'weight' || (!p.unit && !!food));
-    const row: BakerRow = { grams: g, flour, percent: null, missing: g == null && wants, salt: isSalt };
-    if (g == null) {
-      if (flour) complete = false;
-      if (row.missing) missing.push(m.name || p.rest);
-      return row;
-    }
-    total += g;
-    const starter = food ? food.id === 'starter' : /starter|levain|poolish|biga/.test(name);
-    if (isSalt) salt += g;
-    if (flour) flourTotal += g;
-    else if (starter) {
-      hasStarter = true;
-      flourTotal += g / (1 + h);
-      water += (g * h) / (1 + h);
-      return row;
-    }
-    if (food) {
-      if (food.w != null && !DRY.has(food.c) && !flour) water += g * food.w;
-    } else {
-      for (const [re, share] of WATER_SHARE) {
-        if (re.test(name)) {
-          water += g * share;
-          break;
-        }
-      }
-    }
-    return row;
-  });
-  if (flourTotal > 0) rows.forEach((r) => (r.percent = r.grams != null ? (r.grams / flourTotal) * 100 : null));
-  return {
-    rows,
-    flour: flourTotal,
-    total,
-    hydration: flourTotal > 0 ? (water / flourTotal) * 100 : null,
-    salt,
-    saltPercent: flourTotal > 0 && salt > 0 ? (salt / flourTotal) * 100 : null,
-    complete,
-    missing,
-    hasStarter,
-  };
 }

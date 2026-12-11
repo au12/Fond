@@ -16,7 +16,7 @@
 - **Weigh instead of scooping.** One tap turns cups and spoons into grams, from a built-in table of about 250 foods drawn from USDA and Australian laboratory data and cross-checked against King Arthur's and America's Test Kitchen's charts. Estimates are marked ≈, anything Fond cannot place is left as written and marked **?**, and one more tap teaches it for every recipe. See [Weighing](#weighing).
 - **Made for cooking, not filing.** Tick off ingredients as you measure them and steps as you finish them. Times in a step become one-tap timers that complete the step when they ring. The screen stays awake while a recipe is open, and your place survives a reload. **Start cooking** turns the recipe into one step at a time in big type, with the ingredients that step uses beside it and its timers front and centre; swipe to move on.
 - **Your units.** Show every recipe as written, in metric, or in US measures. When an author gives both (`1 cup (120 g)`), Fond uses the author's number instead of doing arithmetic.
-- **Baker's percentages.** For any recipe with flour: percentages against total flour, hydration, salt, and "make it with 800 g of flour" scaling. A starter is split into flour and water at the hydration you keep it at.
+- **Baker's percentages.** For any recipe with flour, the formula as a bakeshop writes it: every ingredient against total flour, the sugar, fat, salt and hydration, and "make it with 800 g of flour" or "make 1,500 g of dough" scaling. The full formula adds up each group, counts the water, fat and sugar inside butter, eggs and syrups, and leaves fillings and frostings out. See [Baker's percentages](#bakers-percentages).
 - **Every version kept.** Change the ingredients or the method and the recipe as it was is kept. The history shows what changed, line by line, and brings any version back.
 - **Plan the week.** Put recipes, or notes like “Leftovers”, on the days and meals of the week, for as many servings as you are cooking. Drag a meal to another day on a desktop. One button puts the week's ingredients on the shopping list, scaled to the servings planned.
 - **A shopping list that adds itself up.** The same ingredient from different recipes becomes one line: a cup of flour and 200 g of flour are 320 g of flour, two recipes' eggs are counted together, and cups and spoons stay exact. Lines are sorted into aisles. Merge any lines by hand, keep them apart, delete them one at a time or several at once.
@@ -44,24 +44,28 @@
 | **Weighing** | **Where each weight comes from** |
 | --- | --- |
 | ![A recipe written in cups, shown in grams with baker's percentages](docs/screenshots/desktop-weigh.jpg) | ![The Weights sheet, with the kosher salt judgement](docs/screenshots/desktop-weights.jpg) |
+| **Baker's percentages** | **The full formula** |
+| ![A cookie recipe with each ingredient as a percentage of the flour, and its sugar, fat, salt and hydration](docs/screenshots/desktop-bakers.jpg) | ![The baker's formula: each group of ingredients with its weight and percentage](docs/screenshots/desktop-formula.jpg) |
 | **Editing a recipe** | **Dragging a step to a new place** |
 | ![Editing a recipe: ingredients and steps as rows, with sections](docs/screenshots/desktop-edit.jpg) | ![A step being dragged up the method, the others making room](docs/screenshots/desktop-edit-drag.jpg) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile-library.jpg" width="16%" alt="Library on a phone">
-  <img src="docs/screenshots/mobile-recipe.jpg" width="16%" alt="Recipe on a phone">
-  <img src="docs/screenshots/mobile-weigh.jpg" width="16%" alt="A recipe shown by weight on a phone">
-  <img src="docs/screenshots/mobile-cooking.jpg" width="16%" alt="Cooking with a timer running on a phone">
-  <img src="docs/screenshots/mobile-cookmode.jpg" width="16%" alt="Cook mode on a phone">
-  <img src="docs/screenshots/mobile-edit.jpg" width="16%" alt="Editing a recipe on a phone, an ingredient being dragged">
+  <img src="docs/screenshots/mobile-library.jpg" width="13.5%" alt="Library on a phone">
+  <img src="docs/screenshots/mobile-recipe.jpg" width="13.5%" alt="Recipe on a phone">
+  <img src="docs/screenshots/mobile-weigh.jpg" width="13.5%" alt="A recipe shown by weight on a phone">
+  <img src="docs/screenshots/mobile-bakers.jpg" width="13.5%" alt="Baker's percentages on a phone">
+  <img src="docs/screenshots/mobile-formula.jpg" width="13.5%" alt="The full baker's formula on a phone">
+  <img src="docs/screenshots/mobile-cooking.jpg" width="13.5%" alt="Cooking with a timer running on a phone">
+  <img src="docs/screenshots/mobile-cookmode.jpg" width="13.5%" alt="Cook mode on a phone">
 </p>
 <p align="center">
-  <img src="docs/screenshots/mobile-add.jpg" width="16%" alt="Adding a recipe on a phone">
-  <img src="docs/screenshots/mobile-plan.jpg" width="16%" alt="The meal plan on a phone">
-  <img src="docs/screenshots/mobile-shopping.jpg" width="16%" alt="The shopping list on a phone">
-  <img src="docs/screenshots/mobile-book.jpg" width="16%" alt="Reading a cookbook on a phone">
-  <img src="docs/screenshots/mobile-print.jpg" width="16%" alt="Print preview on a phone">
-  <img src="docs/screenshots/mobile-history.jpg" width="16%" alt="A recipe's history on a phone">
+  <img src="docs/screenshots/mobile-edit.jpg" width="13.5%" alt="Editing a recipe on a phone, an ingredient being dragged">
+  <img src="docs/screenshots/mobile-add.jpg" width="13.5%" alt="Adding a recipe on a phone">
+  <img src="docs/screenshots/mobile-plan.jpg" width="13.5%" alt="The meal plan on a phone">
+  <img src="docs/screenshots/mobile-shopping.jpg" width="13.5%" alt="The shopping list on a phone">
+  <img src="docs/screenshots/mobile-book.jpg" width="13.5%" alt="Reading a cookbook on a phone">
+  <img src="docs/screenshots/mobile-print.jpg" width="13.5%" alt="Print preview on a phone">
+  <img src="docs/screenshots/mobile-history.jpg" width="13.5%" alt="A recipe's history on a phone">
 </p>
 
 ## Fond, Mealie and Tandoor
@@ -160,6 +164,20 @@ The table (`web/src/data/foods.json`, about 250 foods and 3,500 names) is built 
 Matching is deliberately cautious. A line is tied to a food by the head noun of its name, so "boiling water" is water, "butternut squash" is squash and "water, for the sugar syrup" is still water; "dried", "cooked", "powdered" and the name of a second food stop a match rather than risk a wrong one. On 11,000 ingredient lines from recipe sites it weighs 97.5 % of cup measures and 98.3 % of spoon measures, and a golden set of 529 lines in the test suite pins the answers.
 
 USDA data is in the public domain. AUSNUT 2023 is © Food Standards Australia New Zealand, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Baker's percentages
+
+Turn on **Baker's %** on any recipe with flour. The method is the standard bakeshop one, as taught in Wayne Gisslen's *Professional Baking*:
+
+- **Flour is 100%.** All the flours and meals together are the 100% every other ingredient is measured against, so a formula adds up to well over 100. A starter is part of the formula: its flour counts with the rest and its water with the liquids, at the hydration you keep it at.
+- **Every ingredient has a role**: flour, starter, liquid, eggs, fat, sugar, leavening, salt, other, add-in, or on the side. Fond reads the role from the line. Tap an ingredient's percentage to see how it is counted and to overrule it for that recipe: oats in a multigrain loaf can count as flour, chocolate that is melted in rather than folded in can count for its fat and sugar.
+- **The box** shows the flour, the total, hydration, sugar, fat and salt. Type a weight of flour, or the total weight of dough you want, and the recipe scales to it.
+- **Full formula** lists each group with its ingredients, weights and percentages, and the formula total: the flour for any yield is the yield divided by it.
+- **In the mix** counts what each ingredient holds: butter as about 81% fat and 16% water, a whole egg as 76% water, honey less its water. That gives hydration, total fat and total sugar on the same footing for any recipe, which is what makes two formulas comparable. Chips, nuts and fruit folded in are left out.
+- **Balance** sets sugar against flour, fat against eggs, and eggs and liquids against flour: the pairs a baker weighs against each other in a batter.
+- **Fillings, frostings, glazes and toppings are left out.** Ingredients under a heading such as "For the frosting", or a line that says it is "for the egg wash", are made on the side and are not part of the formula. When the only flour is under such a heading (a crumble), that part is the formula.
+
+What each ingredient holds comes from the same USDA figures as nutrition.
 
 ## Meal plan and shopping list
 

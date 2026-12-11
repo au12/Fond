@@ -8,7 +8,8 @@
 // shown as an estimate, and the cook can overrule it for the recipe.
 
 import { foodById } from './foods';
-import { bakers, lookup, parseIngredient, weigh, type Parsed, type WeighOptions } from './ingredients';
+import { bakers, sectionsOf } from './formula';
+import { lookup, parseIngredient, weigh, type Parsed, type WeighOptions } from './ingredients';
 import type { Recipe } from './types';
 
 export type Kind = 'bread' | 'pizza' | 'enriched' | 'pastry' | 'cookies' | 'cake' | 'pasta' | 'baked' | 'meat' | 'soup' | 'dish';
@@ -106,7 +107,7 @@ export function saltFor(r: Pick<Recipe, 'title' | 'tags' | 'ingredients' | 'extr
   if (kosherMl <= 0) return null;
   const spoons = kosherMl / TSP;
 
-  const bake = bakers(items, { ...plain, flourLines: r.extra?.flour, starter: r.extra?.starter });
+  const bake = bakers(items, { ...plain, roles: r.extra?.roles, flourLines: r.extra?.flour, starter: r.extra?.starter, sections: sectionsOf(r.ingredients), title: `${r.title} ${r.tags.join(' ')}` });
   const flour = bake.complete ? bake.flour : 0;
   const text = `${r.title} ${r.tags.join(' ')}`.toLowerCase();
   const named = KEYWORDS.find(([re]) => re.test(text))?.[1];

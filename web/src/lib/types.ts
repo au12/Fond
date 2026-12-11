@@ -1,3 +1,4 @@
+import type { Role } from './formula';
 import type { Fix, System } from './ingredients';
 
 export interface Line { text: string; h?: boolean }
@@ -17,7 +18,9 @@ export interface Recipe {
 
 /** Things Fond remembers about one recipe beyond its text. */
 export interface Extra {
-  /** Lines counted (or not counted) as flour in baker's percentages, by the line as written. */
+  /** How a line counts in baker's percentages (flour, liquid, add-in ...) where the cook has said, by the line as written. */
+  roles?: Record<string, Role>;
+  /** Flour marks from before roles. Still read, no longer written. */
   flour?: Record<string, boolean>;
   baker?: boolean;
   /** Corrections to how single lines are weighed, by the line as written. */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import foods from '../data/foods.json';
 import { loadFoods } from './foods';
-import { bakers, parseIngredient as p, show, type DisplayOptions } from './ingredients';
+import { bakers } from './formula';
+import { parseIngredient as p, show, type DisplayOptions } from './ingredients';
 import { tokenize } from './steps';
 
 loadFoods(foods as any);
