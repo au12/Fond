@@ -55,7 +55,8 @@ export function grow(node: HTMLTextAreaElement, _value?: unknown) {
   };
   // A new width rewraps the text (rotating a phone, crossing a layout breakpoint).
   const ro = new ResizeObserver(([e]) => {
-    if (e.contentRect.width === width) return;
+    // No width at all means it is hidden for the moment (a folded row); it is measured when it is shown again.
+    if (e.contentRect.width === width || e.contentRect.width === 0) return;
     width = e.contentRect.width;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => fit());

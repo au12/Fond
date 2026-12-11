@@ -339,16 +339,17 @@
       {/if}
     </header>
 
-    <div class="controls">
+    <!-- On a phone this is a two-column grid: servings beside baker's %, units beside weigh. -->
+    <div class="controls" class:nobake={!canBake} class:noweigh={measurable === 0}>
       <div class="stepper" role="group" aria-label="Scale recipe">
         <button onclick={() => stepServings(-1)} aria-label="Make less"><Minus /></button>
         <span class="num">{#if servings}{formatNumber(servings, true)} <small>{servings === 1 ? 'serving' : 'servings'}</small>{:else}{formatNumber(cook.scale, true)}× <small>recipe</small>{/if}</span>
         <button onclick={() => stepServings(1)} aria-label="Make more"><Plus /></button>
       </div>
-      {#if cook.scale !== 1}<button class="btn sm quiet" onclick={() => setScale(1)}><RotateCcw />Original</button>{/if}
+      {#if cook.scale !== 1}<button class="btn sm quiet reset" onclick={() => setScale(1)}><RotateCcw /><span>Original<span class="mob">&nbsp;amounts</span></span></button>{/if}
       <div class="grow"></div>
-      {#if measurable > 0}<button class="chip" class:on={weighing} onclick={() => (weighing = !weighing)} aria-pressed={weighing} title="Show cups and spoons as weights"><Scale />Weigh</button>{/if}
-      {#if canBake}<button class="chip" class:on={baker} onclick={toggleBaker} aria-pressed={baker}><Percent />Baker’s %</button>{/if}
+      {#if measurable > 0}<button class="chip tog weigh" class:on={weighing} onclick={() => (weighing = !weighing)} aria-pressed={weighing} title="Show cups and spoons as weights"><Scale />Weigh</button>{/if}
+      {#if canBake}<button class="chip tog bake" class:on={baker} onclick={toggleBaker} aria-pressed={baker}><Percent />Baker’s %</button>{/if}
       <div class="seg" role="group" aria-label="Units">
         <button class:on={system === 'original'} onclick={() => (system = 'original')}>As written</button>
         <button class:on={system === 'metric'} onclick={() => (system = 'metric')}>Metric</button>
@@ -374,12 +375,12 @@
         {/if}
         {#if baker && canBake}
           <div class="bakerbox" transition:slide={{ duration: 200 }}>
-            <label><span>Flour</span><input class="num" type="number" inputmode="decimal" min="1" value={Math.round(bake.flour * cook.scale)} onchange={(e) => setFlour(+e.currentTarget.value)} aria-label="Total flour in grams" /> g</label>
+            <label><span>Flour</span><b><input class="num" type="number" inputmode="decimal" min="1" value={Math.round(bake.flour * cook.scale)} onchange={(e) => setFlour(+e.currentTarget.value)} aria-label="Total flour in grams" />g</b></label>
             {#if bake.hydration != null}<div><span>Hydration</span><b class="num">{Math.round(bake.hydration)}%</b></div>{/if}
             {#if bake.saltPercent != null}<div><span>Salt</span><b class="num">{salt && !r.extra?.salt ? '≈ ' : ''}{+bake.saltPercent.toFixed(1)}%</b></div>{/if}
             <div><span>Total</span><b class="num">{Math.round(bake.total * cook.scale)} g</b></div>
             {#if bake.hasStarter}
-              <label title="How wet the starter or preferment is: water as a percentage of its flour"><span>Starter at</span><input class="num" type="number" inputmode="decimal" min="40" max="500" value={r.extra?.starter ?? 100} onchange={(e) => setStarter(+e.currentTarget.value)} aria-label="Starter hydration in percent" style:width="68px" /> %</label>
+              <label title="How wet the starter or preferment is: water as a percentage of its flour"><span>Starter at</span><b><input class="num" type="number" inputmode="decimal" min="40" max="500" value={r.extra?.starter ?? 100} onchange={(e) => setStarter(+e.currentTarget.value)} aria-label="Starter hydration in percent" />%</b></label>
             {/if}
             {#if !bake.complete || bake.missing.length}
               <p class="gap">
@@ -580,12 +581,14 @@
 
   .controls { position: sticky; top: 64px; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 30px 0 6px; padding: 10px 0; background: color-mix(in srgb, var(--paper) 92%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   .stepper { display: inline-flex; align-items: center; height: 40px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
-  .stepper button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--bay); }
+  .stepper button { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--bay); }
   .stepper button:hover { background: var(--wash); }
   .stepper button:active { transform: scale(0.9); }
   .stepper :global(svg) { width: 17px; height: 17px; }
   .stepper span { min-width: 104px; text-align: center; font-weight: 700; }
   .stepper small { font-weight: 500; color: var(--ink-2); font-size: 0.85rem; }
+  .tog { height: 40px; padding: 0 15px; }
+  .controls .seg button { height: 34px; }
 
   .cols { display: grid; grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr); gap: clamp(28px, 5vw, 72px); margin-top: 22px; align-items: start; }
   h2 { font: 600 1.5rem/1.2 var(--serif); letter-spacing: -0.01em; margin-bottom: 12px; }
@@ -606,11 +609,14 @@
   .pct { flex: none; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 66px; padding: 0 2px 0 8px; font-size: 0.9rem; font-weight: 600; color: var(--ink-2); }
   .pct.flour { color: var(--bay); }
   .pct :global(svg) { width: 14px; height: 14px; }
-  .bakerbox { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 14px; margin-bottom: 8px; border-radius: var(--r-m); background: var(--butter-soft); font-size: 0.9rem; }
-  .bakerbox span { color: var(--ink-2); margin-right: 6px; }
-  .bakerbox input { width: 72px; height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 700; text-align: right; }
-  .bakerbox label { display: inline-flex; align-items: center; gap: 4px; }
-  .bakerbox .gap { flex-basis: 100%; font-size: 0.84rem; color: var(--ink-2); }
+  /* A small table of figures: the name above, the number below, in even columns at any width. */
+  .bakerbox { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 12px 14px; padding: 12px 14px; margin-bottom: 8px; border-radius: var(--r-m); background: var(--butter-soft); }
+  .bakerbox > div, .bakerbox > label { display: grid; gap: 2px; align-content: start; min-width: 0; }
+  .bakerbox span { font-size: 0.78rem; color: var(--ink-2); white-space: nowrap; }
+  .bakerbox b { display: flex; align-items: center; gap: 5px; min-height: 32px; font-size: 1rem; font-weight: 700; }
+  .bakerbox input { width: 100%; max-width: 76px; min-width: 0; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 700; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+  .bakerbox input::-webkit-outer-spin-button, .bakerbox input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  .bakerbox .gap { grid-column: 1 / -1; font-size: 0.84rem; color: var(--ink-2); }
   .bakerbox .gap button { margin-left: 4px; font-weight: 700; color: var(--bay); text-decoration: underline; text-underline-offset: 3px; }
   .weighline { display: flex; align-items: center; gap: 8px; width: 100%; margin: -4px 0 8px; padding: 9px 12px; border-radius: var(--r-m); background: var(--wash); font-size: 0.9rem; color: var(--ink-2); text-align: left; transition: background 0.15s; }
   .weighline:hover { background: color-mix(in srgb, var(--wash) 70%, var(--line-2)); }
@@ -684,11 +690,18 @@
     .head { grid-template-columns: 1fr; gap: 18px; }
     .hero { order: -1; margin: 0 calc(-1 * clamp(16px, 4vw, 40px)); border-radius: 0; aspect-ratio: 3 / 2; }
     .bar { margin-bottom: 6px; }
-    .controls { position: static; margin-top: 20px; gap: 8px; }
+    .controls { position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 20px; }
     .controls .grow { display: none; }
-    .seg { margin-left: auto; }
-    .seg button { padding: 0 10px; }
-    .stepper span { min-width: 92px; }
+    .stepper { grid-area: 1 / 1; display: flex; height: 42px; }
+    .stepper button { width: 42px; height: 42px; }
+    .stepper span { flex: 1; min-width: 0; white-space: nowrap; }
+    .bake { grid-area: 1 / 2; }
+    .controls .seg { grid-area: 2 / 1; display: flex; }
+    .controls .seg button { flex: 1 1 auto; height: 36px; padding: 0 6px; white-space: nowrap; }
+    .weigh { grid-area: 2 / 2; }
+    .nobake .stepper, .noweigh .seg { grid-column: 1 / -1; }
+    .tog { height: 42px; justify-content: center; padding: 0 14px; font-size: 0.9rem; }
+    .reset { grid-column: 1 / -1; justify-self: start; margin: -2px 0 0 -6px; color: var(--bay); }
     .cols { grid-template-columns: 1fr; gap: 34px; }
     .ingredients { position: static; max-height: none; overflow: visible; padding: 0; }
     .step { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; }

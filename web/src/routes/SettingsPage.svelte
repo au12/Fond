@@ -759,7 +759,9 @@
   .meter i { display: block; height: 100%; border-radius: 999px; background: var(--bay); transition: width 0.4s var(--ease); }
   @media (max-width: 820px) {
     .layout { grid-template-columns: 1fr; gap: 20px; }
-    nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+    /* The sections scroll sideways; the fade at the right edge says there are more. */
+    nav { position: static; display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 44px 0 16px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+    nav::-webkit-scrollbar { display: none; }
     nav a, nav button { white-space: nowrap; }
     .two, .apps, .modes, .ways { grid-template-columns: 1fr; }
     .opt { flex-wrap: wrap; }

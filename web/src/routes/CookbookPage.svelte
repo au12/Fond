@@ -190,7 +190,7 @@
         <div class="binding">
           <div class="try"><Cover title={book.title || 'Title'} subtitle={book.subtitle} color={book.color} leather={book.leather} /></div>
           <div class="stack" style:gap="10px">
-            <div class="row wrap" style:gap="8px">{#each COVER_COLORS as c}<button type="button" class={`swatch cover ${c}`} class:on={book.color === c} onclick={() => (book!.color = c)} aria-label={c} aria-pressed={book.color === c}></button>{/each}</div>
+            <div class="swatches">{#each COVER_COLORS as c}<button type="button" class={`swatch cover ${c}`} class:on={book.color === c} onclick={() => (book!.color = c)} aria-label={c} aria-pressed={book.color === c}></button>{/each}</div>
             <div class="row wrap">
               <button type="button" class="btn sm" onclick={newHide}><RefreshCw />New leather</button>
               {#if passed.length}<button type="button" class="btn sm quiet" onclick={lastHide}><Undo />Previous</button>{/if}
@@ -211,6 +211,8 @@
 {/if}
 
 <style>
+  /* Beside the cover: two even rows of four. */
+  .swatches { display: grid; grid-template-columns: repeat(4, 36px); gap: 10px 12px; padding: 3px; }
   .head { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: clamp(20px, 4vw, 44px); align-items: center; margin-bottom: 36px; }
   .cov { position: relative; display: block; transition: transform 0.35s var(--ease); }
   .cov:hover { transform: translateY(-4px) rotate(-1.5deg); }

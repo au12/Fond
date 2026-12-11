@@ -92,6 +92,21 @@
   .stepper button { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: var(--bay); }
   .stepper :global(svg) { width: 16px; height: 16px; }
   .stepper span { min-width: 92px; text-align: center; font-weight: 700; font-size: 0.92rem; }
-  @media (max-width: 560px) { .seg button { padding: 0 9px; font-size: 0.8rem; } header .grow { display: none; } .seg { margin-left: auto; } }
+  /* On a phone: the name, Weigh and print on one line; servings beside units on the next, edge to edge. */
+  @media (max-width: 560px) {
+    header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+    header .grow { display: none; }
+    header .wordmark { grid-area: 1 / 1; }
+    header .chip { grid-area: 1 / 2; justify-self: end; height: 38px; }
+    header .icon-btn { grid-area: 1 / 3; width: 38px; height: 38px; }
+    .stepper { grid-area: 2 / 1; display: flex; }
+    .stepper span { flex: 1; min-width: 0; white-space: nowrap; }
+    .seg { grid-area: 2 / 2 / auto / span 2; display: flex; }
+    .seg button { flex: 1 1 auto; padding: 0 9px; font-size: 0.8rem; white-space: nowrap; }
+  }
+  @media (max-width: 370px) {
+    .stepper { grid-column: 1 / -1; }
+    .seg { grid-area: 3 / 1 / auto / -1; }
+  }
   @media print { .pub { background: none; } main { display: block; padding: 0; font-size: inherit; } main > :global(.book-cover) { width: auto; } }
 </style>

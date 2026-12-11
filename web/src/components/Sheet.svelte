@@ -4,7 +4,12 @@
   import { cubicOut } from 'svelte/easing';
   import { X } from '../lib/icons';
 
-  let { open = $bindable(false), title = '', wide = false, children, onclose }: { open: boolean; title?: string; wide?: boolean; children: Snippet; onclose?: () => void } = $props();
+  let { open = $bindable(false), title = '', wide = false, center = false, children, onclose }: {
+    open: boolean; title?: string; wide?: boolean;
+    /** On a phone, sit in the middle of the screen instead of rising from the bottom edge: for a short question with a button or two. */
+    center?: boolean;
+    children: Snippet; onclose?: () => void;
+  } = $props();
 
   function close() {
     open = false;
@@ -40,9 +45,9 @@
 <svelte:window onkeydown={key} />
 
 {#if open}
-  <div class="scrim" transition:fade={{ duration: 160 }} onclick={(e) => e.target === e.currentTarget && close()} role="presentation"
+  <div class="scrim" class:center transition:fade={{ duration: 160 }} onclick={(e) => e.target === e.currentTarget && close()} role="presentation"
     style:height={vvH ? `${vvH}px` : null} style:top={vvH ? `${vvTop}px` : null} style:bottom={vvH ? 'auto' : null}>
-    <div class="sheet" class:wide style:max-height={vvH ? `${Math.round(vvH * 0.94)}px` : null} role="dialog" aria-modal="true" aria-label={title} transition:fly={{ y: 24, duration: 260, easing: cubicOut }}>
+    <div class="sheet" class:wide style:max-height={vvH ? `${Math.round(vvH * 0.94)}px` : null} role="dialog" aria-modal="true" aria-label={title} transition:fly={{ y: center ? 12 : 24, duration: center ? 200 : 260, easing: cubicOut }}>
       {#if title}
         <div class="spread" style:margin-bottom="16px">
           <h2>{title}</h2>

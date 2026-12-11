@@ -27,6 +27,8 @@
   const idOf = (s: string | undefined) => parseInt(s ?? '', 10) || 0;
   const section = $derived(seg[0] === 'books' ? 'books' : seg[0] === 'list' ? 'list' : seg[0] === 'plan' ? 'plan' : seg[0] === 'settings' ? 'settings' : 'recipes');
   const printing = $derived(seg[2] === 'print');
+  // Editing is a job with its own two buttons, Cancel and Save; the tab bar steps out of its way.
+  const editing = $derived(seg[0] === 'new' || (seg[0] === 'r' && seg[2] === 'edit'));
 
   // Android "Share to Fond" lands on /share?url=…; some apps put the link in text.
   $effect(() => {
@@ -63,7 +65,7 @@
 {:else if printing}
   <PrintPage kind={seg[0] === 'books' ? 'cookbook' : 'recipe'} id={idOf(seg[1])} />
 {:else}
-  <div class="shell">
+  <div class="shell" class:editing>
     <header class="topbar" class:scrolled>
       <a href="/" class="wordmark" aria-label="Fond, all recipes"><Logo />Fond</a>
       <nav class="topnav" aria-label="Main">

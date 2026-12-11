@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+Editing a recipe is rebuilt: ingredients and steps are rows you type into and drag. The phone layout is tidied along the way.
+
+### Editing a recipe
+
+- **Ingredients and steps are rows.** Each one is its own row, typed straight into, and steps number themselves. Return starts the next row, Backspace at the start of a row joins it to the one above, and the arrow keys move between rows.
+- **Sections are a button.** **Add section** makes a section name such as “For the filling”; there is no `#` to type. Tap a row's handle to turn it into a section name or back, or to add a section above it. Typing `# ` at the start of a row still works.
+- **Drag to reorder.** Drag any row by its handle, with a finger or the mouse. The other rows make room, step numbers follow, and the page scrolls when you reach its edge. Dragging a section name carries its whole section, folded to its name while it moves. Tapping the handle offers **Move up** and **Move down** instead, and <kbd>Alt</kbd> <kbd>↑</kbd> / <kbd>↓</kbd> does the same from the keyboard.
+- **Paste a list.** Several pasted lines become a row each, without their bullets or step numbers, and a line like “For the sauce:” becomes a section.
+- **One tap to remove.** The × at the end of a row removes it, with **Undo**.
+- **Weights in the row.** An ingredient's weight shows at the end of its row, in place of the separate “How Fond reads them” panel. On a phone only the ingredients Fond can't weigh are marked, with a **?** to tap.
+- **Nothing lost.** An edit that is interrupted (the phone drops the app, a swipe back) is kept on that device and picked up the next time the recipe is edited, with **Discard** to let it go. **Cancel** offers **Undo** for a few seconds.
+- **Fewer taps.** Return in a one-line box moves to the next box instead of saving the recipe. The tab bar steps aside while editing, so Cancel and Save are the only ways out. A new recipe opens with the caret in its title on a desktop.
+- **Makes.** Changing the number in **Makes** now changes the servings the recipe scales from, when the two were saying the same thing.
+
+### On a phone
+
+- **What changed?** opens in the middle of the screen with large buttons under the thumb, and leaves the keyboard down until you tap the note.
+- **Servings, Baker's %, units and Weigh** sit in an even grid on a recipe, all the same height: servings beside Baker's %, units beside Weigh. A scaled recipe gets **Original amounts** on a line of its own. A shared recipe's bar is laid out the same way.
+- **Baker's figures** (flour, hydration, salt, total, starter) are an even table instead of a wrapped line.
+- Cover colours sit in even rows, Settings sections fade at the edge to show there are more, and the Cookbooks and Shopping list headings fit the narrowest phones.
+
 ## 3.1.2
 
 - **What changed?** Saving a new version of a recipe without a note now asks for one in a small prompt first. It's still optional: **Save without a note** goes ahead as before, and **Keep editing** goes back to the recipe.

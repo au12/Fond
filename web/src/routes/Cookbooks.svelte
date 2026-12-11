@@ -35,7 +35,7 @@
 </script>
 
 <div class="page">
-  <div class="spread" style:margin-bottom="24px">
+  <div class="spread wrap" style:margin-bottom="24px">
     <h1 class="page-title">Cookbooks</h1>
     <button class="btn" onclick={start}><Plus />New cookbook</button>
   </div>
@@ -72,7 +72,7 @@
     </div>
     <div class="field">
       <span>Cover</span>
-      <div class="row wrap">{#each COVER_COLORS as c}<button type="button" class={`swatch cover ${c}`} class:on={color === c} onclick={() => (color = c)} aria-label={c} aria-pressed={color === c}></button>{/each}</div>
+      <div class="swatches">{#each COVER_COLORS as c}<button type="button" class={`swatch cover ${c}`} class:on={color === c} onclick={() => (color = c)} aria-label={c} aria-pressed={color === c}></button>{/each}</div>
       <div class="row wrap" style:margin-top="4px">
         <button type="button" class="btn sm" onclick={() => (leather = newLeather())}><RefreshCw />New leather</button>
         <span class="hint">No two hides are alike. Once the book is made, its cover stays as it is.</span>
@@ -88,6 +88,9 @@
   .book:hover { transform: translateY(-5px) rotate(-1deg); }
   .book :global(.cover) { width: 100%; box-shadow: inset 0.7em 0 0.9em -0.6em rgb(0 0 0 / 0.45), 0 10px 26px rgb(20 30 25 / 0.2); }
   .make { display: flex; gap: 18px; align-items: center; }
+  /* All eight in one row where they fit; two even rows of four on a narrower phone, never seven and a straggler. */
+  .swatches { display: grid; grid-template-columns: repeat(8, 36px); gap: 8px; padding: 4px 0; }
+  @media (max-width: 379px) { .swatches { grid-template-columns: repeat(4, 36px); gap: 12px 16px; } }
   :global(.swatch.cover) { width: 36px; height: 36px; aspect-ratio: auto; padding: 0; border-radius: 50%; box-shadow: none; }
   :global(.swatch.cover)::before, :global(.swatch.cover)::after { display: none; }
   :global(.swatch.cover.on) { outline: 2px solid var(--ink); outline-offset: 3px; }

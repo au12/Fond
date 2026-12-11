@@ -83,6 +83,7 @@ export { default as EllipsisVertical } from '@lucide/svelte/icons/ellipsis-verti
 export { default as Columns } from '@lucide/svelte/icons/columns-2';
 export { default as ListTree } from '@lucide/svelte/icons/list-tree';
 export { default as CloudOff } from '@lucide/svelte/icons/cloud-off';
+export { default as Type } from '@lucide/svelte/icons/type';
 
 // Food glyphs, used when a recipe has no photo.
 import Apple from '@lucide/svelte/icons/apple';

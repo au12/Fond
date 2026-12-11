@@ -12,6 +12,7 @@
 
 - **Save a recipe from anywhere in one step.** Paste a link, share it from your phone, or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>V</kbd> on the library page. Fond reads the page, keeps the photo, and links back to the original.
 - **Ingredients are just text.** Type or paste `2 1/2 cups flour, sifted` and Fond understands it. Scaling, unit conversion, weights and baker's percentages work without building a database of foods and units.
+- **Edit it like a list, not a form.** Every ingredient and every step is a row you type straight into: Return starts the next one, a section like “For the filling” is one button, and a row drags to a new place by its handle, a whole section at once. Paste a block of text and it becomes rows. On a phone, an edit that gets interrupted is kept and picked up where it stopped.
 - **Weigh instead of scooping.** One tap turns cups and spoons into grams, from a built-in table of about 250 foods drawn from USDA and Australian laboratory data and cross-checked against King Arthur's and America's Test Kitchen's charts. Estimates are marked ≈, anything Fond cannot place is left as written and marked **?**, and one more tap teaches it for every recipe. See [Weighing](#weighing).
 - **Made for cooking, not filing.** Tick off ingredients as you measure them and steps as you finish them. Times in a step become one-tap timers that complete the step when they ring. The screen stays awake while a recipe is open, and your place survives a reload. **Start cooking** turns the recipe into one step at a time in big type, with the ingredients that step uses beside it and its timers front and centre; swipe to move on.
 - **Your units.** Show every recipe as written, in metric, or in US measures. When an author gives both (`1 cup (120 g)`), Fond uses the author's number instead of doing arithmetic.
@@ -23,7 +24,7 @@
 - **Cookbooks that read like books.** Collect recipes into books with chapters; a recipe can live in as many books as you like. Open one and it reads like a real cookbook: the leather cover opens, pages turn on the spine, the contents page jumps to a recipe, and every photograph faces its recipe. Two pages at a time on a wide screen, one at a time with a swipe on a phone. Every book is bound in a leather of its own, drawn from a random seed when the book is made, so no two covers match.
 - **Printed beautifully, at any size.** A printed recipe or cookbook is laid out as real pages at the size of the paper, and the preview shows exactly those pages. Letter, A4, legal, half letter and A5; 6 × 9, 7 × 10 and 8 × 10 book pages; 5 × 7, 4 × 6 and 3 × 5 cards. Classic or modern, three text sizes, the photo on top, on its own page or left out, with notes, weights, nutrition, the source and a QR code back to the recipe. A whole cookbook prints as its book, with covers, contents and mirrored margins for printing on both sides. Recipes also export as Markdown, plain text or schema.org JSON.
 - **Move in from anywhere.** Import from Mealie (backup, export or a running server), Tandoor, Paprika and Recipe Sage. Fond's own backups restore with one upload, into an empty Fond or merged into one you already use.
-- **Light.** A ~21 MB image, about 30 MB of RAM, and a 152 KB (gzipped) web app, plus 26 KB for the ingredient table. No external database, cache or queue.
+- **Light.** A ~21 MB image, about 30 MB of RAM, and a 158 KB (gzipped) web app, plus 26 KB for the ingredient table. No external database, cache or queue.
 - **Safe to put on the internet.** Two-step sign-in with an authenticator app, and more. See [Security](#security).
 
 | Cooking | Cook mode |
@@ -43,20 +44,24 @@
 | **Weighing** | **Where each weight comes from** |
 | --- | --- |
 | ![A recipe written in cups, shown in grams with baker's percentages](docs/screenshots/desktop-weigh.jpg) | ![The Weights sheet, with the kosher salt judgement](docs/screenshots/desktop-weights.jpg) |
+| **Editing a recipe** | **Dragging a step to a new place** |
+| ![Editing a recipe: ingredients and steps as rows, with sections](docs/screenshots/desktop-edit.jpg) | ![A step being dragged up the method, the others making room](docs/screenshots/desktop-edit-drag.jpg) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile-library.jpg" width="19%" alt="Library on a phone">
-  <img src="docs/screenshots/mobile-recipe.jpg" width="19%" alt="Recipe on a phone">
-  <img src="docs/screenshots/mobile-weigh.jpg" width="19%" alt="A recipe shown by weight on a phone">
-  <img src="docs/screenshots/mobile-cooking.jpg" width="19%" alt="Cooking with a timer running on a phone">
-  <img src="docs/screenshots/mobile-cookmode.jpg" width="19%" alt="Cook mode on a phone">
+  <img src="docs/screenshots/mobile-library.jpg" width="16%" alt="Library on a phone">
+  <img src="docs/screenshots/mobile-recipe.jpg" width="16%" alt="Recipe on a phone">
+  <img src="docs/screenshots/mobile-weigh.jpg" width="16%" alt="A recipe shown by weight on a phone">
+  <img src="docs/screenshots/mobile-cooking.jpg" width="16%" alt="Cooking with a timer running on a phone">
+  <img src="docs/screenshots/mobile-cookmode.jpg" width="16%" alt="Cook mode on a phone">
+  <img src="docs/screenshots/mobile-edit.jpg" width="16%" alt="Editing a recipe on a phone, an ingredient being dragged">
 </p>
 <p align="center">
-  <img src="docs/screenshots/mobile-add.jpg" width="19%" alt="Adding a recipe on a phone">
-  <img src="docs/screenshots/mobile-plan.jpg" width="19%" alt="The meal plan on a phone">
-  <img src="docs/screenshots/mobile-shopping.jpg" width="19%" alt="The shopping list on a phone">
-  <img src="docs/screenshots/mobile-book.jpg" width="19%" alt="Reading a cookbook on a phone">
-  <img src="docs/screenshots/mobile-print.jpg" width="19%" alt="Print preview on a phone">
+  <img src="docs/screenshots/mobile-add.jpg" width="16%" alt="Adding a recipe on a phone">
+  <img src="docs/screenshots/mobile-plan.jpg" width="16%" alt="The meal plan on a phone">
+  <img src="docs/screenshots/mobile-shopping.jpg" width="16%" alt="The shopping list on a phone">
+  <img src="docs/screenshots/mobile-book.jpg" width="16%" alt="Reading a cookbook on a phone">
+  <img src="docs/screenshots/mobile-print.jpg" width="16%" alt="Print preview on a phone">
+  <img src="docs/screenshots/mobile-history.jpg" width="16%" alt="A recipe's history on a phone">
 </p>
 
 ## Fond, Mealie and Tandoor

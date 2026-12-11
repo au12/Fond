@@ -212,7 +212,7 @@
 {/snippet}
 
 <div class="page narrow shop">
-  <div class="spread head">
+  <div class="spread wrap head">
     <div>
       <h1 class="page-title">Shopping list</h1>
       {#if lines.length}<p class="faint small num">{count(todo.length, 'thing')} to get{done.length ? `, ${done.length} in the basket` : ''}</p>{/if}
