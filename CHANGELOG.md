@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.0
 
 Editing a recipe is rebuilt: ingredients and steps are rows you type into and drag. The phone layout is tidied along the way.
 
