@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.1
+
+- **One convention for every baker's figure**: an ingredient's weight divided by the flour's, as in chapter 2 of *Professional Baking*. **In the mix** is gone. It counted the fat and sugar inside each ingredient, so the same recipe showed sugar at 110% in one place and 113% in another, and fat at 62% and 72%. Sugar and fat are now the as-weighed figures everywhere.
+- **Balance** is four figures, each a ratio with its percentage, like `113 : 72 (157%)`: tougheners to tenderizers (flour, egg whites and milk solids against sugar, fat, yolks and leavening), sugar to fat, eggs to fat, and liquid to sugar with the eggs counted as liquid. Brown to white sugar shows under sugar to fat when a recipe has both. Each says what higher and lower mean, and what is usual for cakes, cookies and pastry.
+- Hydration still counts the water inside eggs, butter, milk and syrups.
+
 ## 3.3.0
 
 Baker's percentages, read the way a bakeshop writes a formula.
