@@ -169,6 +169,42 @@ export interface BakerOptions extends WeighOptions {
   title?: string;
 }
 
+/**
+ * The pieces a formula is balanced on. Whole eggs are split into white and yolk by weight, because
+ * the white toughens and the yolk tenderizes; everything else is the ingredient as weighed.
+ */
+export interface Parts {
+  whites: number;
+  yolks: number;
+  /** Dry milk. The solids in liquid milk are not counted. */
+  milkSolids: number;
+  /** Baking powder, baking soda and the like, without yeast. */
+  leavening: number;
+  brownSugar: number;
+  whiteSugar: number;
+}
+
+/** A large egg out of its shell is 50 g: 33 g of white and 17 g of yolk. */
+const WHITE_OF_EGG = 0.66;
+const DRY_MILK = /milk powder|powdered milk|dry milk|dried milk|milk solids/;
+const BROWN_SUGAR = /brown|muscovado|demerara|turbinado|\braw\b/;
+const WHITE_SUGAR = /granulated|caster|castor|superfine|white|powdered|icing|confectioner/;
+
+/** Adds one weighed line to the pieces the balance figures use. */
+function count(parts: Parts, role: Role, g: number, food: Food | null, name: string) {
+  const id = food?.id ?? '';
+  if (role === 'egg') {
+    const white = id === 'egg-white' || (!food && /white/.test(name)) ? 1 : id === 'egg-yolk' || (!food && /yolk/.test(name)) ? 0 : WHITE_OF_EGG;
+    parts.whites += g * white;
+    parts.yolks += g * (1 - white);
+  } else if (role === 'leaven') {
+    if (!/yeast/.test(id) && !/yeast/.test(name)) parts.leavening += g;
+  } else if (role === 'sugar') {
+    if (['sugar-brown', 'sugar-demerara', 'sugar-turbinado'].includes(id) || (!food && BROWN_SUGAR.test(name))) parts.brownSugar += g;
+    else if (id === 'sugar' || id === 'sugar-powdered' || (!food && WHITE_SUGAR.test(name)) || (!food && /^sugar$/.test(name))) parts.whiteSugar += g;
+  } else if (role === 'other' && (id === 'milk-powder' || DRY_MILK.test(name))) parts.milkSolids += g;
+}
+
 export interface Baker {
   rows: BakerRow[];
   /** Total flour in grams, including the flour inside a starter. */
@@ -188,6 +224,8 @@ export interface Baker {
   saltPercent: number | null;
   /** Flour that comes in a starter or preferment, in grams. */
   starterFlour: number;
+  /** What the balance figures weigh against each other, in grams. */
+  parts: Parts;
   /** Every flour line could be weighed, so the percentages can be trusted. */
   complete: boolean;
   /** Names of lines the totals had to leave out. */
@@ -229,6 +267,7 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
   }
 
   const groups = Object.fromEntries(ROLES.map((r) => [r.role, 0])) as Record<Role, number>;
+  const parts: Parts = { whites: 0, yolks: 0, milkSolids: 0, leavening: 0, brownSugar: 0, whiteSugar: 0 };
   let flourTotal = 0, starterFlour = 0, total = 0, water = 0, salt = 0;
   let complete = true;
   let hasStarter = false;
@@ -256,6 +295,7 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
     if (!role || role === 'apart') return row;
     total += g;
     groups[role] += g;
+    count(parts, role, g, food, row.name.toLowerCase());
     if (role === 'flour') flourTotal += g;
     else if (role === 'starter') {
       hasStarter = true;
@@ -281,6 +321,7 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
     salt,
     saltPercent: flourTotal > 0 && salt > 0 ? (salt / flourTotal) * 100 : null,
     starterFlour,
+    parts,
     complete,
     missing,
     hasStarter,
@@ -288,6 +329,10 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
 }
 
 /** A weight as a share of the formula's flour, or null when there is no flour to measure against. */
+/** Flour, egg whites and milk solids give structure; sugar, fat, yolks and leavening take it away. */
+export const tougheners = (b: Baker) => b.flour + b.parts.whites + b.parts.milkSolids;
+export const tenderizers = (b: Baker) => b.groups.sugar + b.groups.fat + b.parts.yolks + b.parts.leavening;
+
 export const ofFlour = (b: Baker, grams: number): number | null => (b.flour > 0 ? (grams / b.flour) * 100 : null);
 
 /** "7.9%" under ten, "72%" above: how a formula sheet writes a percentage. */

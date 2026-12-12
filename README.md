@@ -175,7 +175,7 @@ Turn on **Baker's %** on any recipe with flour. Every figure follows one convent
 - **Full formula** lists each group with its ingredients, weights and percentages, and the formula total: the flour for any yield is the yield divided by it.
 - **Sugar, fat and the other groups are as weighed**: 180 g of butter against 250 g of flour is 72% fat, the figure a baker would write on the formula.
 - **Hydration** is the one figure that looks inside an ingredient: it counts the water in eggs, butter, milk and syrups as well as the water poured in. Chips, nuts and fruit folded in are left out.
-- **Balance** sets sugar against flour, fat against eggs, and eggs and liquids against flour, as a ratio and a percentage: the pairs a baker weighs against each other in a batter.
+- **Balance** gives four figures for a batter or a cookie dough, each as a ratio and a percentage: tougheners to tenderizers (flour, egg whites and milk solids against sugar, fat, yolks and leavening), sugar to fat (with brown to white sugar when a recipe has both), eggs to fat, and liquid to sugar with the eggs counted as liquid. A whole egg is split into white and yolk by weight.
 - **Fillings, frostings, glazes and toppings are left out.** Ingredients under a heading such as "For the frosting", or a line that says it is "for the egg wash", are made on the side and are not part of the formula. When the only flour is under such a heading (a crumble), that part is the formula.
 
 ## Meal plan and shopping list

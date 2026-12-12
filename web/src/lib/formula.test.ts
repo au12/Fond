@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import foods from '../data/foods.json';
 import { loadFoods } from './foods';
-import { bakers, percentText, sectionsOf, type Baker, type Role } from './formula';
+import { bakers, percentText, sectionsOf, tenderizers, tougheners, type Baker, type Role } from './formula';
 import { parseIngredient as p } from './ingredients';
 
 loadFoods(foods as any);
@@ -104,6 +104,36 @@ describe('hydration', () => {
   it('leaves add-ins out of it', () => {
     const b = formula(['300 g flour', '200 g butter', '200 g walnuts', '150 g raisins', '200 g cheddar cheese, grated']);
     expect(Math.round(b.water)).toBe(32);
+  });
+});
+
+describe('balance', () => {
+  it('splits eggs into whites and yolks, and finds the milk solids, leavening and sugars', () => {
+    const b = formula(COOKIE);
+    // One whole egg (33 g white, 17 g yolk) and one yolk (17 g).
+    expect(b.parts.whites).toBeCloseTo(33, 6);
+    expect(b.parts.yolks).toBeCloseTo(34, 6);
+    expect(b.parts.milkSolids).toBe(12);
+    expect(b.parts.leavening).toBe(2.5);
+    expect(b.parts.whiteSugar).toBe(250);
+    expect(b.parts.brownSugar).toBe(0);
+  });
+  it('weighs tougheners against tenderizers', () => {
+    const b = formula(COOKIE);
+    // 250 flour + 33 whites + 12 milk powder, against 283 sugars + 180 butter + 34 yolks + 2.5 soda.
+    expect(tougheners(b)).toBeCloseTo(295, 6);
+    expect(tenderizers(b)).toBeCloseTo(499.5, 6);
+    const c = formula(['250 g cake flour', '250 g sugar', '250 g butter', '5 large eggs']);
+    expect(Math.round(tougheners(c))).toBe(415);
+    expect(Math.round(tenderizers(c))).toBe(585);
+  });
+  it('tells brown sugar from white, and leaves yeast out of the leavening', () => {
+    const b = formula(['270 g flour', '1 cup packed dark brown sugar', '1/2 cup granulated sugar', '3 egg whites', '7 g instant yeast', '5 g baking powder']);
+    expect(Math.round(b.parts.brownSugar)).toBe(217);
+    expect(Math.round(b.parts.whiteSugar)).toBe(99);
+    expect(b.parts.whites).toBe(99);
+    expect(b.parts.yolks).toBe(0);
+    expect(b.parts.leavening).toBe(5);
   });
 });
 
