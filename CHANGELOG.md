@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.3.0
 
 Baker's percentages, read the way a bakeshop writes a formula.
 
