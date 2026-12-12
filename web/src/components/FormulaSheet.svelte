@@ -1,9 +1,8 @@
 <script lang="ts">
-  // The whole baker's formula: every group with its ingredients and its share of the flour, what the
-  // mix really holds once butter, eggs and syrups are counted for what is in them, and the pairs a
-  // baker balances. Tapping an ingredient changes how it is counted.
+  // The whole baker's formula: every group with its ingredients, their weights and their share of the
+  // flour, the formula total, and the pairs a baker balances. Tapping an ingredient changes how it is counted.
   import Sheet from './Sheet.svelte';
-  import { ROLES, ofFlour, percentText, type Baker, type BakerRow } from '../lib/formula';
+  import { ROLES, ofFlour, percentText, type Baker } from '../lib/formula';
   import { formatNumber } from '../lib/ingredients';
 
   let {
@@ -30,18 +29,6 @@
       .filter((x) => x.rows.length || (x.role === 'flour' && bake.starterFlour > 0)),
   );
   const apart = $derived(indexed.filter(({ r }) => r.role === 'apart'));
-
-  /** The lines that bring the most of something, largest first: "butter 146 g · whole egg 5 g". */
-  function from(key: 'water' | 'fat' | 'sugar'): string {
-    const rows = bake.rows.filter((r) => r[key] * scale >= 0.5).sort((a, b) => b[key] - a[key]);
-    const shown = rows.slice(0, 4).map((r: BakerRow) => `${r.name.toLowerCase()} ${g(r[key])} g`);
-    return shown.join(' · ') + (rows.length > 4 ? ` · ${rows.length - 4} more` : '');
-  }
-  const inside = $derived(
-    ([['Water', 'water', 'Hydration: the liquids, and the water inside eggs, butter and syrups'], ['Fat', 'fat', 'Butter counts as the fat it holds, with the fat in eggs, milk and cream'], ['Sugar', 'sugar', 'Sugars whole, syrups less their water']] as const)
-      .map(([label, key, what]) => ({ label, key, what, grams: bake[key] }))
-      .filter((x) => x.grams * scale >= 0.5),
-  );
 
   // Sugar against flour, fat against eggs, liquid against flour: the pairs a batter is balanced on.
   // A yeast dough is judged by other things, so it is not shown them.
@@ -81,22 +68,6 @@
       <p class="hint">Tap an ingredient to change how it is counted.</p>
     </section>
 
-    {#if inside.length}
-      <section>
-        <h3>In the mix</h3>
-        <p class="hint">Counted from what each ingredient holds, against the flour. This is the fair way to compare one recipe with another. Add-ins are left out.</p>
-        <div class="inside">
-          {#each inside as x (x.key)}
-            <div title={x.what}>
-              <b class="num">{pct(x.grams)}</b>
-              <span><b>{x.label}</b> · <span class="num">{g(x.grams)} g</span></span>
-              <small>{from(x.key)}</small>
-            </div>
-          {/each}
-        </div>
-      </section>
-    {/if}
-
     {#if balance}
       <section>
         <h3>Balance</h3>
@@ -122,7 +93,7 @@
     {/if}
 
     {#if bake.missing.length}<p class="hint">Left out, with no weight yet: {bake.missing.join(', ')}.</p>{/if}
-    <p class="hint">All the flour together is 100%, so a formula adds up to more than 100. What each ingredient holds comes from USDA figures: butter is about 81% fat and 16% water, a whole egg 76% water.</p>
+    <p class="hint">Each percentage is the ingredient’s weight divided by the flour’s, times 100. All the flour together is 100%, so a formula adds up to more than 100.</p>
   </div>
 </Sheet>
 
@@ -146,12 +117,6 @@
   .ing small { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--butter-soft); font-size: 0.72rem; font-weight: 600; font-style: normal; color: var(--ink-2); white-space: nowrap; }
   .note { padding: 6px 2px 0 12px; font-size: 0.82rem; color: var(--ink-3); }
   .hint { line-height: 1.45; }
-  .inside { display: grid; }
-  .inside > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 12px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
-  .inside > div > b { grid-row: span 2; font: 600 1.45rem/1.15 var(--serif); letter-spacing: -0.01em; }
-  .inside span { font-size: 0.92rem; color: var(--ink-2); }
-  .inside span b { color: var(--ink); }
-  .inside small { font-size: 0.8rem; color: var(--ink-3); line-height: 1.4; }
   .pairs { display: grid; }
   .pairs div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--line); }
   .pairs dt { font-size: 0.92rem; color: var(--ink-2); }

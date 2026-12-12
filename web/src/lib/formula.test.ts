@@ -83,7 +83,7 @@ describe('percentages', () => {
   });
 });
 
-describe('what is in the dough', () => {
+describe('hydration', () => {
   it('counts the water inside eggs, butter and syrups', () => {
     const b = formula(COOKIE);
     // 12 water + 4.2 vanilla + 38.1 egg + 8.9 yolk + 29.2 butter + 5.7 golden syrup + 1.8 molasses
@@ -92,24 +92,7 @@ describe('what is in the dough', () => {
     expect(row(b, 'milk powder').water).toBe(0);
     expect(row(b, 'chocolate chips').water).toBe(0);
     expect(row(b, 'AP flour').water).toBe(0);
-  });
-  it('counts butter as the fat it holds, with the fat in eggs and milk', () => {
-    const b = formula(COOKIE);
-    expect(Math.round(row(b, 'butter').fat)).toBe(146);
-    expect(Math.round(pct(b, b.fat))).toBe(62);
-    // The same fat from shortening takes four-fifths the weight, as the book's substitution rule says.
-    const s = formula(['250 g flour', '100 g butter']);
-    const t = formula(['250 g flour', '81 g shortening']);
-    expect(Math.round(s.fat)).toBe(Math.round(t.fat));
-    expect(Math.round(formula(['500 g flour', '300 g whole milk']).fat)).toBe(10);
-  });
-  it('counts sugars whole and syrups less their water', () => {
-    const b = formula(COOKIE);
-    expect(Math.round(b.sugar)).toBe(276);
-    expect(row(b, 'chocolate chips').sugar).toBe(0);
-    const honey = formula(['500 g flour', '100 g honey']);
-    expect(Math.round(honey.sugar)).toBe(83);
-    expect(Math.round(honey.water)).toBe(17);
+    expect(Math.round(formula(['500 g flour', '100 g honey']).water)).toBe(17);
   });
   it('counts milk as mostly water in a dough', () => {
     const water = formula(['500 g bread flour', '325 g water', '10 g salt']);
@@ -120,14 +103,7 @@ describe('what is in the dough', () => {
   });
   it('leaves add-ins out of it', () => {
     const b = formula(['300 g flour', '200 g butter', '200 g walnuts', '150 g raisins', '200 g cheddar cheese, grated']);
-    expect(Math.round(b.fat)).toBe(162);
     expect(Math.round(b.water)).toBe(32);
-    expect(b.sugar).toBe(0);
-  });
-  it('counts the fat and sugar of chocolate that is melted in', () => {
-    const b = formula(['150 g flour', '200 g dark chocolate', '30 g cocoa powder'], { title: 'Brownies' });
-    expect(Math.round(b.fat)).toBe(64);
-    expect(Math.round(b.sugar)).toBe(109);
   });
 });
 
@@ -151,7 +127,8 @@ describe('what the cook says', () => {
     expect(b.rows[1].chosen).toBe(true);
     expect(b.rows[1].auto).toBe('other');
     const c = formula(['300 g flour', '150 g dark chocolate', '100 g butter'], { roles: { '150 g dark chocolate': 'other' } });
-    expect(c.rows[1].fat).toBe(45);
+    expect(c.groups.other).toBe(150);
+    expect(c.groups.addin).toBe(0);
   });
   it('ignores an old flour mark on an egg, a liquid, a fat or a sugar', () => {
     const marks = { '1 whole egg, beaten': true, '1 egg yolk': true, '250g sugar': true, '12g cold water': true };

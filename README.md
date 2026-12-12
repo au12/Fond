@@ -16,7 +16,7 @@
 - **Weigh instead of scooping.** One tap turns cups and spoons into grams, from a built-in table of about 250 foods drawn from USDA and Australian laboratory data and cross-checked against King Arthur's and America's Test Kitchen's charts. Estimates are marked ≈, anything Fond cannot place is left as written and marked **?**, and one more tap teaches it for every recipe. See [Weighing](#weighing).
 - **Made for cooking, not filing.** Tick off ingredients as you measure them and steps as you finish them. Times in a step become one-tap timers that complete the step when they ring. The screen stays awake while a recipe is open, and your place survives a reload. **Start cooking** turns the recipe into one step at a time in big type, with the ingredients that step uses beside it and its timers front and centre; swipe to move on.
 - **Your units.** Show every recipe as written, in metric, or in US measures. When an author gives both (`1 cup (120 g)`), Fond uses the author's number instead of doing arithmetic.
-- **Baker's percentages.** For any recipe with flour, the formula as a bakeshop writes it: every ingredient against total flour, the sugar, fat, salt and hydration, and "make it with 800 g of flour" or "make 1,500 g of dough" scaling. The full formula adds up each group, counts the water, fat and sugar inside butter, eggs and syrups, and leaves fillings and frostings out. See [Baker's percentages](#bakers-percentages).
+- **Baker's percentages.** For any recipe with flour, the formula as a bakeshop writes it: every ingredient against total flour, the sugar, fat, salt and hydration, and "make it with 800 g of flour" or "make 1,500 g of dough" scaling. The full formula adds up each group and leaves fillings and frostings out. See [Baker's percentages](#bakers-percentages).
 - **Every version kept.** Change the ingredients or the method and the recipe as it was is kept. The history shows what changed, line by line, and brings any version back.
 - **Plan the week.** Put recipes, or notes like “Leftovers”, on the days and meals of the week, for as many servings as you are cooking. Drag a meal to another day on a desktop. One button puts the week's ingredients on the shopping list, scaled to the servings planned.
 - **A shopping list that adds itself up.** The same ingredient from different recipes becomes one line: a cup of flour and 200 g of flour are 320 g of flour, two recipes' eggs are counted together, and cups and spoons stay exact. Lines are sorted into aisles. Merge any lines by hand, keep them apart, delete them one at a time or several at once.
@@ -167,17 +167,16 @@ USDA data is in the public domain. AUSNUT 2023 is © Food Standards Australia Ne
 
 ## Baker's percentages
 
-Turn on **Baker's %** on any recipe with flour. The method is the standard bakeshop one, as taught in Wayne Gisslen's *Professional Baking*:
+Turn on **Baker's %** on any recipe with flour. Every figure follows one convention, the one in chapter 2 of Wayne Gisslen's *Professional Baking*: an ingredient's weight divided by the weight of the flour, times 100.
 
 - **Flour is 100%.** All the flours and meals together are the 100% every other ingredient is measured against, so a formula adds up to well over 100. A starter is part of the formula: its flour counts with the rest and its water with the liquids, at the hydration you keep it at.
-- **Every ingredient has a role**: flour, starter, liquid, eggs, fat, sugar, leavening, salt, other, add-in, or on the side. Fond reads the role from the line. Tap an ingredient's percentage to see how it is counted and to overrule it for that recipe: oats in a multigrain loaf can count as flour, chocolate that is melted in rather than folded in can count for its fat and sugar.
+- **Every ingredient has a role**: flour, starter, liquid, eggs, fat, sugar, leavening, salt, other, add-in, or on the side. Fond reads the role from the line. Tap an ingredient's percentage to see how it is counted and to overrule it for that recipe: oats in a multigrain loaf can count as flour.
 - **The box** shows the flour, the total, hydration, sugar, fat and salt. Type a weight of flour, or the total weight of dough you want, and the recipe scales to it.
 - **Full formula** lists each group with its ingredients, weights and percentages, and the formula total: the flour for any yield is the yield divided by it.
-- **In the mix** counts what each ingredient holds: butter as about 81% fat and 16% water, a whole egg as 76% water, honey less its water. That gives hydration, total fat and total sugar on the same footing for any recipe, which is what makes two formulas comparable. Chips, nuts and fruit folded in are left out.
-- **Balance** sets sugar against flour, fat against eggs, and eggs and liquids against flour: the pairs a baker weighs against each other in a batter.
+- **Sugar, fat and the other groups are as weighed**: 180 g of butter against 250 g of flour is 72% fat, the figure a baker would write on the formula.
+- **Hydration** is the one figure that looks inside an ingredient: it counts the water in eggs, butter, milk and syrups as well as the water poured in. Chips, nuts and fruit folded in are left out.
+- **Balance** sets sugar against flour, fat against eggs, and eggs and liquids against flour, as a ratio and a percentage: the pairs a baker weighs against each other in a batter.
 - **Fillings, frostings, glazes and toppings are left out.** Ingredients under a heading such as "For the frosting", or a line that says it is "for the egg wash", are made on the side and are not part of the formula. When the only flour is under such a heading (a crumble), that part is the formula.
-
-What each ingredient holds comes from the same USDA figures as nutrition.
 
 ## Meal plan and shopping list
 

@@ -1,16 +1,13 @@
 // Baker's maths: a recipe read the way a bakeshop writes a formula.
 //
 // Every ingredient is weighed and given a role: flour, liquid, eggs, fat, sugar and so on. Its
-// percentage is its weight against the total flour, which is always 100 %, so a formula adds up to
-// well over 100. From the roles come the figures bakers compare formulas by: each group as weighed,
-// the formula total, and what is really in the dough, counting the water, fat and sugar inside
-// butter, eggs, milk and syrups.
+// percentage is its weight divided by the weight of all the flour, times 100, so flour is always
+// 100 % and a formula adds up to well over 100. The groups and the formula total are the same
+// arithmetic on the same weights: one convention throughout, the one in chapter 2 of Wayne
+// Gisslen's "Professional Baking". A starter is part of the formula, its flour counted with the rest.
 //
-// The method is the standard bakeshop one, as taught in Wayne Gisslen's "Professional Baking":
-// all the flours together are 100 %; a starter is part of the formula, its flour counted with the
-// rest; butter is fat and water, milk is water and fat, and the eggs are counted on their own
-// because they are balanced against the fat. What each food contains comes from the ingredient
-// dictionary (USDA figures).
+// Hydration is the one figure that looks inside an ingredient: it counts the water in eggs, butter,
+// milk and syrups as well as the water poured in.
 
 import type { Food, Match } from './foods';
 import { lookup, weigh, type Parsed, type WeighOptions } from './ingredients';
@@ -30,7 +27,7 @@ export const ROLES: { role: Role; label: string; group: string; hint: string }[]
   { role: 'leaven', label: 'Leavening', group: 'Leavening', hint: 'Yeast, baking powder and baking soda.' },
   { role: 'salt', label: 'Salt', group: 'Salt', hint: '' },
   { role: 'other', label: 'Other', group: 'Other', hint: 'Starch, cocoa, milk powder, spices, purées: anything else mixed in.' },
-  { role: 'addin', label: 'Add-in', group: 'Add-ins', hint: 'Chips, nuts and fruit folded in. Kept out of hydration, fat and sugar.' },
+  { role: 'addin', label: 'Add-in', group: 'Add-ins', hint: 'Chips, nuts and fruit folded in. Kept out of hydration.' },
   { role: 'apart', label: 'On the side', group: 'On the side', hint: 'A filling, frosting, glaze or topping. Left out of the formula.' },
 ];
 const KNOWN = new Set(ROLES.map((r) => r.role));
@@ -46,11 +43,6 @@ export function looksLikeFlour(name: string): boolean {
 
 /** Dry goods: the little moisture in them is not water a dough can use. */
 const DRY = new Set(['flour', 'starch', 'sugar', 'salt', 'leaven', 'spice', 'herb', 'nut', 'seed', 'grain', 'baking', 'bread', 'misc']);
-/** Foods whose fat stays inside them. Chocolate and cocoa are not here: cocoa butter shortens like any fat. */
-const FAT_STAYS = new Set(['flour', 'starch', 'sugar', 'salt', 'leaven', 'spice', 'herb', 'nut', 'seed', 'grain', 'bread', 'misc']);
-/** Ingredients that are sweetened before they reach the bowl; their sugar is counted with the rest. */
-const SWEETENED = new Set(['milk-condensed', 'chocolate', 'marshmallow-creme', 'cream-of-coconut']);
-
 // For ingredients the dictionary does not know, by name. First match wins.
 const BY_NAME: [RegExp, Role][] = [
   [/starter|levain|poolish|biga|pre-?ferment|p[aâ]te ferment[eé]e|old dough/, 'starter'],
@@ -73,14 +65,9 @@ const WATER_BY_NAME: [RegExp, number][] = [
   [/yogh?urt|kefir/, 0.85], [/condensed/, 0.27], [/milk/, 0.88], [/honey|syrup|molasses|treacle|agave|nectar|glucose/, 0.2], [/extract/, 0.5],
   [/\brum\b|brandy|bourbon|whisk(e)?y|liqueur|vodka/, 0.65],
 ];
-const FAT_BY_NAME: [RegExp, number][] = [
-  [/butter(?!milk)|margarine/, 0.8], [/yolk/, 0.27], [/white/, 0], [/\beggs?\b/, 0.1], [/(heavy|double|whipping) cream/, 0.36], [/sour cream|cr[eè]me fra[iî]che/, 0.19],
-  [/half.and.half/, 0.12], [/coconut (milk|cream)/, 0.21], [/cream cheese|mascarpone/, 0.34], [/chocolate/, 0.3], [/cocoa|cacao/, 0.12],
-  [/(peanut|almond|cashew|hazelnut|nut|seed) butter|tahini|praline/, 0.5], [/whole milk|\bmilk\b/, 0.035], [/cream/, 0.3],
-];
 const share = (table: [RegExp, number][], name: string) => table.find(([re]) => re.test(name))?.[1] ?? null;
 
-/** Chocolate in pieces is an add-in; melted into a batter it brings fat and sugar. */
+/** Chocolate in pieces is an add-in; melted in, it is part of the batter. */
 const PIECES = /\b(chips?|chunks?|morsels|shards|wafers|callets|f[eè]ves|discs|pieces|curls|shavings)\b/;
 const MELTED_IN = /brownie|cake|torte|fondant|lava|molten|souffl|mousse|ganache|truffle|pudding|fudg|flourless/;
 const MOIST = new Set(['mashed', 'pureed', 'shredded', 'crushed']);
@@ -150,25 +137,6 @@ function waterIn(role: Role, food: Food | null, name: string): number {
   }
 }
 
-/** Fat a line brings to the dough, as a share of its weight. Butter is about four-fifths fat. */
-function fatIn(role: Role, food: Food | null, name: string): number {
-  const known = food?.nu ? food.nu[2] / 100 : null;
-  switch (role) {
-    case 'fat': return known ?? (food ? 1 : share(FAT_BY_NAME, name) ?? 1);
-    case 'egg': case 'liquid': return known ?? (food ? 0 : share(FAT_BY_NAME, name) ?? 0);
-    case 'other': return food ? (FAT_STAYS.has(food.c) ? 0 : known ?? 0) : share(FAT_BY_NAME, name) ?? 0;
-    default: return 0;
-  }
-}
-
-/** Sugar a line brings to the dough: a sugar whole, a syrup less its water, and what a sweetened ingredient holds. */
-function sugarIn(role: Role, food: Food | null, name: string): number {
-  if (role === 'sugar') return 1 - waterIn(role, food, name);
-  if ((role === 'liquid' || role === 'other') && food?.nu && SWEETENED.has(food.id)) return food.nu[6] / 100;
-  if ((role === 'liquid' || role === 'other') && !food && /condensed/.test(name)) return 0.45;
-  return 0;
-}
-
 export interface BakerRow {
   /** The ingredient's name, without its measure or notes. */
   name: string;
@@ -184,10 +152,8 @@ export interface BakerRow {
   /** The line has an amount but Fond cannot weigh it, so the totals leave it out. */
   missing: boolean;
   salt: boolean;
-  /** Grams of water, fat and sugar this line brings to the dough. */
+  /** Grams of water this line brings to the dough, for hydration. */
   water: number;
-  fat: number;
-  sugar: number;
 }
 
 export interface BakerOptions extends WeighOptions {
@@ -213,10 +179,8 @@ export interface Baker {
   totalPercent: number | null;
   /** Each group as weighed, in grams. */
   groups: Record<Role, number>;
-  /** What the dough holds, in grams, counted from inside each ingredient. Add-ins are left out. */
+  /** Water in the dough, in grams: the liquids, and the water inside eggs, butter and syrups. Add-ins are left out. */
   water: number;
-  fat: number;
-  sugar: number;
   /** Water in the dough as a percentage of the flour. */
   hydration: number | null;
   /** Salt in grams and as a share of flour. */
@@ -265,7 +229,7 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
   }
 
   const groups = Object.fromEntries(ROLES.map((r) => [r.role, 0])) as Record<Role, number>;
-  let flourTotal = 0, starterFlour = 0, total = 0, water = 0, fat = 0, sugar = 0, salt = 0;
+  let flourTotal = 0, starterFlour = 0, total = 0, water = 0, salt = 0;
   let complete = true;
   let hasStarter = false;
   const missing: string[] = [];
@@ -282,7 +246,7 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
     const wants = p.qty != null && !m.skip && (p.unit?.kind === 'volume' || p.unit?.kind === 'weight' || (!p.unit && !!food));
     const row: BakerRow = {
       name: m.name || p.rest, grams: g, role, auto, chosen: role !== auto, flour: role === 'flour', percent: null,
-      missing: g == null && wants, salt: role === 'salt', water: 0, fat: 0, sugar: 0,
+      missing: g == null && wants, salt: role === 'salt', water: 0,
     };
     if (g == null) {
       if (role === 'flour') complete = false;
@@ -299,15 +263,10 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
       flourTotal += g / (1 + h);
       row.water = (g * h) / (1 + h);
     } else {
-      const name = row.name.toLowerCase();
-      row.water = g * waterIn(role, food, name);
-      row.fat = g * fatIn(role, food, name);
-      row.sugar = g * sugarIn(role, food, name);
+      row.water = g * waterIn(role, food, row.name.toLowerCase());
       if (role === 'salt') salt += g;
     }
     water += row.water;
-    fat += row.fat;
-    sugar += row.sugar;
     return row;
   });
   if (flourTotal > 0) for (const r of rows) if (r.grams != null && r.role && r.role !== 'apart') r.percent = (r.grams / flourTotal) * 100;
@@ -318,8 +277,6 @@ export function bakers(items: Parsed[], o: BakerOptions = {}): Baker {
     totalPercent: flourTotal > 0 ? (total / flourTotal) * 100 : null,
     groups,
     water,
-    fat,
-    sugar,
     hydration: flourTotal > 0 ? (water / flourTotal) * 100 : null,
     salt,
     saltPercent: flourTotal > 0 && salt > 0 ? (salt / flourTotal) * 100 : null,
