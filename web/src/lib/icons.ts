@@ -112,27 +112,12 @@ import Soup from '@lucide/svelte/icons/soup';
 import UtensilsIcon from '@lucide/svelte/icons/utensils';
 import WheatIcon from '@lucide/svelte/icons/wheat';
 import Bean from '@lucide/svelte/icons/bean';
+import { foodIconName } from './foodIcons';
 
-const FOOD: [RegExp, any][] = [
-  [/pizza|flatbread|focaccia/, Pizza], [/cookie|biscotti|shortbread|snickerdoodle/, Cookie], [/donut|doughnut|bagel/, Donut],
-  [/croissant|pastry|danish|scone|brioche/, Croissant], [/bread|loaf|sourdough|baguette|roll|bun|dough|tortilla|naan|pita/, WheatIcon],
-  [/ice cream|gelato|sorbet|popsicle/, IceCream], [/cake|brownie|cupcake|muffin|cheesecake|torte|blondie/, CakeSlice],
-  [/pudding|custard|mousse|tiramisu|panna cotta|trifle|dessert|pie|tart|crumble|cobbler/, Dessert],
-  [/cocktail|margarita|martini|negroni|spritz|sangria|mojito/, Martini], [/beer|ale\b/, Beer], [/coffee|latte|espresso|tea\b|chai|cocoa|hot chocolate/, Coffee],
-  [/smoothie|lemonade|juice|lemon|lime|orange|citrus/, Citrus], [/soup|stew|chili|chowder|broth|ramen|pho|curry|dal|bisque|gumbo|risotto/, Soup],
-  [/salad|slaw|bowl/, Salad], [/sandwich|burger|wrap|taco|burrito|quesadilla|panini|toast|slider|hot dog/, Sandwich],
-  [/shrimp|prawn|scampi|lobster|crab|scallop|clam|mussel/, Shrimp], [/fish|salmon|tuna|cod|trout|halibut|tilapia|seafood|sushi/, Fish],
-  [/chicken|turkey|wings|drumstick|duck|poultry/, Drumstick], [/beef|steak|brisket|meatball|meatloaf|lamb|ribs|roast|short rib/, Beef],
-  [/pork|ham|bacon|sausage|carnitas|prosciutto/, Ham], [/egg|omelet|frittata|quiche|scramble|benedict|shakshuka|pancake|waffle|french toast|crepe/, EggFried],
-  [/bean|lentil|chickpea|hummus|falafel|tofu|tempeh/, Bean], [/apple|pear|peach|berry|fruit|plum|cherry|banana|mango|jam|compote/, Apple],
-  [/carrot|squash|pumpkin|potato|beet|root|parsnip|sweet potato|fries/, Carrot],
-  [/kale|spinach|broccoli|greens|vegetable|veggie|zucchini|asparagus|cabbage|cauliflower|brussels|pesto|herb/, LeafyGreen],
-];
+const BY_NAME: Record<string, any> = {'pizza': Pizza, 'cookie': Cookie, 'donut': Donut, 'croissant': Croissant, 'wheat': WheatIcon, 'ice-cream-cone': IceCream, 'cake-slice': CakeSlice, 'dessert': Dessert, 'martini': Martini, 'beer': Beer, 'coffee': Coffee, 'citrus': Citrus, 'soup': Soup, 'salad': Salad, 'sandwich': Sandwich, 'shrimp': Shrimp, 'fish': Fish, 'drumstick': Drumstick, 'beef': Beef, 'ham': Ham, 'egg-fried': EggFried, 'bean': Bean, 'apple': Apple, 'carrot': Carrot, 'leafy-green': LeafyGreen};
 
 export function foodIcon(title: string, tags: string[] = []) {
-  const hay = (title + ' ' + tags.join(' ')).toLowerCase();
-  for (const [re, icon] of FOOD) if (re.test(hay)) return icon;
-  return UtensilsIcon;
+  return BY_NAME[foodIconName(title, tags)] ?? UtensilsIcon;
 }
 
 const TINTS = ['#e7eee6', '#fbf2cb', '#f6e3d7', '#e3ecf1', '#efe6f0', '#e9eedb', '#f8e9c9', '#e0efe9'];
