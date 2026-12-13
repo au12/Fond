@@ -34,6 +34,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,6 +58,15 @@ fun SignInScreen() {
     var ticket by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+
+    // Signed in: put the keyboard away before the library appears, so it doesn't sit over it.
+    suspend fun done(out: kotlinx.serialization.json.JsonObject) {
+        focus.clearFocus()
+        keyboard?.hide()
+        store.signedIn(server, out)
+    }
 
     fun run(block: suspend () -> Unit) {
         if (busy) return
@@ -86,11 +97,11 @@ fun SignInScreen() {
         if (out["twoFactor"] != null) {
             ticket = out.str("ticket")
             step = 2
-        } else store.signedIn(server, out)
+        } else done(out)
     }
 
     fun sendCode() = run {
-        store.signedIn(server, store.api.signInCode(ticket, code.trim()))
+        done(store.api.signInCode(ticket, code.trim()))
     }
 
     Box(Modifier.fillMaxSize().background(c.paper).safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {

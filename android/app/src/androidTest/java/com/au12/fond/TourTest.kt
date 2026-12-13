@@ -71,7 +71,7 @@ class TourTest {
         shot("1-library")
 
         rule.onAllNodesWithText("Butter Chicken").onFirst().performClick()
-        waitFor("Ingredients")
+        waitFor("Metric")
         Thread.sleep(1500)
         shot("2-recipe")
         rule.onNodeWithText("Metric").performClick()
