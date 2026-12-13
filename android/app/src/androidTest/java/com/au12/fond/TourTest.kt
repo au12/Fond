@@ -47,6 +47,15 @@ class TourTest {
 
     @Test
     fun tour() {
+        try {
+            walk()
+        } catch (e: Throwable) {
+            shot("failure")
+            throw e
+        }
+    }
+
+    private fun walk() {
         if (!FondApp.instance.store.session.signedIn) {
             waitFor("Server address")
             shot("0-sign-in")

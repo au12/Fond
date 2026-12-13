@@ -18,7 +18,6 @@ extension Store {
 }
 
 private let SwiftUIColor = AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self
-private let SwiftUIBackground = AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self
 private let SwiftUIFont = AttributeScopes.SwiftUIAttributes.FontAttribute.self
 
 /// A step's text with its timers as tappable links ("fond-timer://<step>/<token>") and temperatures converted.
@@ -32,9 +31,8 @@ func stepText(_ s: StepView, recipeId: Int64, timers: [CookTimer], now: Date, si
             var a = AttributedString("\u{23F1}\u{FE0E} " + label)
             a.link = URL(string: "fond-timer://\(s.i)/\(k)")
             a[SwiftUIFont] = F.sans(size * 0.92, .semibold)
-            let running = t != nil && t!.running && !t!.done(now)
-            a[SwiftUIColor] = t?.done(now) == true ? P.tomato : (running ? P.bay : P.bay)
-            a[SwiftUIBackground] = running ? P.wash : (t?.done(now) == true ? P.tomatoSoft : P.wash)
+            // Coloured like a link; a timer that has rung turns tomato.
+            a[SwiftUIColor] = t?.done(now) == true ? P.tomato : P.bay
             out += a
         case "temp":
             var a = AttributedString(tok.shown)

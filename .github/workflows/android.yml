@@ -129,18 +129,22 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
+          ram-size: 4096M
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           working-directory: android
           # Each line runs on its own. A failed tour still collects its screenshots and runs the random
           # taps, then fails the job at the end.
+          # Each line runs on its own, and every adb call has a time limit, so a lost emulator can't hang
+          # the job. The phone's log is recorded the whole time. A failed tour still collects its
+          # screenshots and runs the random taps, then fails the job at the end.
           script: |
             adb shell settings put global hide_error_dialogs 1 || true
-            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.server=http://10.0.2.2:8080 -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || touch ../test-failed
-            adb pull /sdcard/Android/data/com.au12.fond/files/shots ../shots || true
-            adb shell monkey -p com.au12.fond --pct-syskeys 0 --pct-appswitch 2 --throttle 150 -s 20261213 -v 3000 > monkey.log 2>&1 || true
-            adb logcat -d > logcat.txt || true
+            nohup sh -c 'adb logcat -v time > logcat.txt 2>&1' > /dev/null 2>&1 &
+            timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.server=http://10.0.2.2:8080 -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || touch ../test-failed
+            timeout 60 adb pull /sdcard/Android/data/com.au12.fond/files/shots ../shots || true
+            timeout 900 adb shell monkey -p com.au12.fond --pct-syskeys 0 --pct-appswitch 2 --throttle 150 -s 20261213 -v 3000 > monkey.log 2>&1 || true
             if grep -E "// CRASH|// NOT RESPONDING|ANR in com.au12" monkey.log; then echo "::error::The app crashed or hung under random input (monkey.log)"; exit 1; fi
-            if [ -f ../test-failed ]; then echo "::error::The tour failed; its screenshots and logs are in the android-device-logs artifact"; exit 1; fi
+            if [ -f ../test-failed ]; then grep -E "AndroidRuntime|FATAL|TestRunner|com.au12.fond" logcat.txt | tail -80 || true; echo "::error::The tour failed; its screenshots and logs are in the android-device-logs artifact"; exit 1; fi
       - name: Publish the screenshots (branch "screenshots-android", used by the README)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('shots/*.png') != ''
         run: |
