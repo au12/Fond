@@ -130,7 +130,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           ram-size: 4096M
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # Software rendering inside the emulator: the GPU bridge (swiftshader_indirect) crashed the
+          # emulator on the recipe page's full-size photo.
+          emulator-options: -no-snapshot -no-window -gpu guest -noaudio -no-boot-anim
           working-directory: android
           # Each line runs on its own. A failed tour still collects its screenshots and runs the random
           # taps, then fails the job at the end.
