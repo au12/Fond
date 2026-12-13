@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -109,7 +110,16 @@ fun Cover(book: Cookbook, modifier: Modifier = Modifier, large: Boolean = false)
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val shadow = if (light) Shadow(Color.White.copy(alpha = 0.28f), Offset(0f, 1f), 0f) else Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, -1f), 0f)
-            val size = with(LocalDensity.current) { (w * 0.15f).toSp() }
+            // As big as the cover allows, but never so big that a long word breaks across lines.
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val size = remember(book.title, w) {
+                val max = with(density) { (w * 0.15f).toSp() }
+                val room = with(density) { (w * 0.70f).toPx() }
+                val longest = book.title.split(Regex("\\s+")).maxByOrNull { it.length } ?: ""
+                val at = measurer.measure(longest, Type.title.copy(fontSize = max)).size.width
+                if (at > room) max * (room / at) else max
+            }
             Text(book.title, style = Type.title.copy(fontSize = size, lineHeight = size * 1.06f, shadow = shadow), color = ink.copy(alpha = 0.94f), textAlign = TextAlign.Center, maxLines = 4)
             if (book.subtitle.isNotEmpty()) Text(
                 book.subtitle, style = Type.lead.copy(fontStyle = FontStyle.Italic, fontSize = size * 0.46f, lineHeight = size * 0.6f, shadow = shadow),

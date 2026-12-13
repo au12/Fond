@@ -580,9 +580,10 @@ fun StepText(s: StepView, recipeId: Long, now: Long, timers: List<com.au12.fond.
                         t.done(now) -> "Done"
                         else -> clock(t.left(now))
                     }
-                    val widest = listOf(tok.v, clock(tok.seconds)).maxBy { measurer.measure(it, pill).size.width }
-                    val w = with(density) { (measurer.measure(widest, pill).size.width.toDp() + 34.dp).toSp() }
-                    val h = with(density) { (measurer.measure(widest, pill).size.height.toDp() + 6.dp).toSp() }
+                    val widest = listOf(tok.v, clock(tok.seconds)).map { measurer.measure(it, pill).size }.maxBy { it.width }
+                    // Text, the timer glyph (as tall as the text), the gap between and the padding either side.
+                    val w = with(density) { (widest.width.toDp() + pill.fontSize.toDp() + 4.dp + 16.dp + 6.dp).toSp() }
+                    val h = with(density) { (widest.height.toDp() + 6.dp).toSp() }
                     val key = "t$k"
                     inline[key] = InlineTextContent(Placeholder(w, h, PlaceholderVerticalAlign.TextCenter)) {
                         val running = t != null && t.running && !t.done(now)
@@ -596,7 +597,7 @@ fun StepText(s: StepView, recipeId: Long, now: Long, timers: List<com.au12.fond.
                             val fg = if (running || finished) c.onBay else c.bay
                             Icon(Icons.Rounded.Timer, null, tint = fg, modifier = Modifier.size(with(density) { pill.fontSize.toDp() }))
                             Spacer(Modifier.width(4.dp))
-                            Text(label, style = pill, color = fg, maxLines = 1)
+                            Text(label, style = pill, color = fg, maxLines = 1, softWrap = false)
                         }
                     }
                     appendInlineContent(key, tok.v)

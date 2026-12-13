@@ -103,7 +103,7 @@ class TourTest {
         shot("8-cookbooks")
         rule.onNodeWithText("Recipes").performClick()
         rule.onNodeWithContentDescription("Settings").performClick()
-        waitFor("Measurements")
+        waitFor("Weigh by default")
         shot("9-settings")
     }
 }

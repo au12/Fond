@@ -135,11 +135,11 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, modifier: M
             val on = key == selected
             val bg by animateColorAsState(if (on) c.surface else Color.Transparent, label = "seg")
             Box(
-                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(999.dp)).background(bg)
+                Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(bg)
                     .clickable(role = Role.Tab) { onSelect(key) }.heightIn(min = 34.dp).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = Type.label, color = if (on) c.ink else c.ink2, maxLines = 1)
+                Text(label, style = Type.label, color = if (on) c.ink else c.ink2, maxLines = 1, softWrap = false)
             }
         }
     }
