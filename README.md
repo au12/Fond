@@ -133,7 +133,7 @@ Point the proxy at port `8080` and set `FOND_BASE_URL` to the public address so 
 
 ## Phone apps
 
-Native apps for iPhone and iPad and for Android: timers that ring with the screen off, cook mode, the shopping list and plan in your pocket, and **Save to Fond** in the share sheet. They read every recipe exactly as the web app does. Install and setup: [docs/apps.md](docs/apps.md).
+Native apps for iPhone and iPad and for Android: timers that ring with the screen off, cook mode, the shopping list and plan in your pocket, and **Save to Fond** in the share sheet. They read every recipe exactly as the web app does. Each [release](https://github.com/au12/Fond/releases/latest) carries the APK and the `.ipa`; install and setup: [docs/apps.md](docs/apps.md).
 
 <p>
 <img src="https://raw.githubusercontent.com/au12/Fond/screenshots-ios/iphone-2-recipe.png" width="24%" alt="A recipe on iPhone">
@@ -289,7 +289,7 @@ cd web && npm install && npm run build && cd ..   # build the client into web/di
 FOND_DATA=./data go run ./cmd/fond                 # http://localhost:8080
 ```
 
-Releases are cut by changing the number in `VERSION`; the workflow then publishes the versioned image and creates the GitHub release. The phone apps have versions and workflows of their own (`android/VERSION`, `apple/VERSION`).
+Releases are cut by changing the number in `VERSION` (one version for the server and both apps) with its section at the top of [CHANGELOG.md](CHANGELOG.md); the workflow then publishes the versioned image and creates the GitHub release with the APK and the `.ipa` attached, and sends the iPhone build to TestFlight. What might come next is in [ROADMAP.md](ROADMAP.md).
 
 For live reload, run `npm run dev` in `web/` (it proxies the API to port 8080). `go test ./...` and `npm test` run the server and parser tests. To change what an ingredient weighs, edit `scripts/foods/foods.txt` and run `python3 scripts/foods/build.py`; see [`scripts/foods/README.md`](scripts/foods/README.md). `scripts/seed_demo.py` fills a fresh instance with the demo recipes used in the screenshots.
 

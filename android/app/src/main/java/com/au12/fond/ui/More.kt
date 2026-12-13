@@ -164,7 +164,7 @@ fun SettingsScreen() {
             }
             if (update != null) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.butterSoft).padding(16.dp)) {
-                    Text("Fond ${update!!.version} (build ${update!!.build}) is ready", style = Type.bodyBold, color = c.ink)
+                    Text("Fond ${update!!.version} is ready", style = Type.bodyBold, color = c.ink)
                     Text("You have ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE % 1000}).", style = Type.small, color = c.ink2)
                     Spacer(Modifier.height(10.dp))
                     if (progress >= 0) LinearProgressIndicator(progress = { progress }, color = c.bay, trackColor = c.line, modifier = Modifier.fillMaxWidth())

@@ -4,13 +4,13 @@ Fond is a self-hosted recipe keeper: a Go server with SQLite (`cmd/`, `internal/
 
 ## Releases
 
-- **Server and web:** change `VERSION` (with the changelog entry) in one commit on `main`; `docker.yml` publishes the image, the tag and the release. Every push to `main` publishes `:latest`.
-- **Apps release only on a version bump.** Every push touching an app or the files its core is built from tests and builds it and puts it on the rolling prerelease `android-latest` / `ios-latest`, for trying changes. Those releases are kept and their files replaced in place, never deleted.
-- **Android:** `android/VERSION` and `android/CHANGELOG.md`. A new version makes `android-v<version>`; the in-app updater offers only these.
-- **iPhone:** `apple/VERSION` and `apple/CHANGELOG.md` (keep `MARKETING_VERSION` in `apple/project.yml` the same). A new version makes `ios-v<version>` and goes to TestFlight (once the Apple secrets exist); a run started by hand also uploads. A failed upload warns and doesn't block the release.
-- App releases are always `--latest=false`, so the server's release stays "Latest" on GitHub.
-- **Path filters are exact.** The app workflows list each `web/` file the core bundles; `mobile/core/test/paths.test.mjs` fails when a new import isn't listed, so add it to both `android.yml` and `ios.yml`.
-- `docker.yml` ignores pushes that only touch `android/`, `apple/` or `mobile/`.
+- **One version for everything.** `VERSION` at the top is the server's and both apps' version; there are no separate app versions. A release is that number changed, with its section at the top of `CHANGELOG.md` (`## vX.Y.Z — YYYY-MM-DD`), in one commit on `main`.
+- **One workflow, `docker.yml`.** The first push whose version has no tag publishes the versioned image, creates the tag and the release `v<version>` with `Fond-<version>.apk` and `Fond-<version>.ipa` attached (the release fails if either is missing), takes the notes from the changelog section, and sends the iPhone build to TestFlight. Every push to `main` publishes `:latest`.
+- **Between releases** a push runs only what it changed (path filters, plus commit headings `Android:` / `iPhone:` / `iPad:` / `iOS:` for shared-core changes; `[full ci]` runs everything), and each app built goes on its rolling prerelease `android-latest` / `ios-latest`. Those releases are kept and their files replaced in place, never deleted. They're always `--latest=false`.
+- **TestFlight** gets releases and runs started by hand. A failed upload warns (in the run and the release notes) and doesn't block the release; a run started by hand re-uploads the current version. The API key needs the Admin role.
+- **The Android updater** offers the newest non-prerelease `v…` release that has an `.apk`, compared by version number; testing builds are never offered.
+- **Redoing a release:** a chat can't delete tags. Adam runs `gh release delete vX.Y.Z --cleanup-tag --yes -R au12/Fond`, then the next push or a run started by hand releases that version again.
+- **Path filters are exact.** The `common` filter in `docker.yml` lists each `web/` file the core bundles; `mobile/core/test/paths.test.mjs` fails when a new import isn't listed.
 
 ## Phone apps: settled decisions
 
@@ -26,7 +26,7 @@ Fond is a self-hosted recipe keeper: a Go server with SQLite (`cmd/`, `internal/
 
 - `go test ./...`, `cd web && npm test`, `cd mobile/core && npm test`.
 - Android: `./gradlew testDebugUnitTest` (runs the core in QuickJS on the JVM). CI also runs `TourTest` on an emulator against `mobile/scripts/demo-server.sh`, plus a monkey run.
-- iPhone: CI runs `Tests/` (the core in JavaScriptCore) and `UITests/TourTests.swift` on a simulator against the demo server. Nothing on iOS can be compiled outside macOS, so check the `iPhone app` workflow after changing Swift.
+- iPhone: CI runs `Tests/` (the core in JavaScriptCore) and `UITests/TourTests.swift` on a simulator against the demo server. Nothing on iOS can be compiled outside macOS, so check the iPhone jobs in the `Build and publish` workflow after changing Swift.
 - Screenshots: the tours publish to the `screenshots-android` and `screenshots-ios` branches; the README links them.
 
 ## Open questions (Adam's call)

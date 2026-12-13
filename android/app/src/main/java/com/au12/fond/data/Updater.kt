@@ -13,13 +13,13 @@ import okhttp3.Request
 import java.io.File
 
 /**
- * The app isn't in the Play Store: each released version (android/VERSION) is a GitHub release
- * "android-v<version>". This checks for the newest one (at most once a day by itself, or when asked in
- * Settings), and hands a newer APK to the system installer. Testing builds on "android-latest" are
- * never offered.
+ * The app isn't in the Play Store: each Fond release ("v<version>", the version in the repository's
+ * VERSION file) carries the APK as Fond-<version>.apk. This checks for the newest release with an APK
+ * (at most once a day by itself, or when asked in Settings), and hands a newer version to the system
+ * installer. Testing builds on the "android-latest" prerelease are never offered.
  */
 class Updater(private val context: Context, private val http: OkHttpClient) {
-    data class Update(val version: String, val build: Int, val code: Int, val url: String, val notes: String)
+    data class Update(val version: String, val code: Int, val url: String, val notes: String)
 
     private val _available = MutableStateFlow<Update?>(null)
     val available = _available.asStateFlow()
@@ -31,23 +31,26 @@ class Updater(private val context: Context, private val http: OkHttpClient) {
             .header("Accept", "application/vnd.github+json").build()
         val body = runCatching { http.newCall(req).execute().use { if (it.isSuccessful) it.body.string() else null } }.getOrNull() ?: return@withContext null
         prefs.edit().putLong("checked", System.currentTimeMillis()).apply()
-        // Newest first: the first non-draft "android-v…" release is the current version.
-        val o = json.parseToJsonElement(body).arrOrNull()?.mapNotNull { it.objOrNull() }
-            ?.firstOrNull { it.str("tag_name").startsWith("android-v") && !it.bool("draft") } ?: return@withContext null
-        val asset = o.arr("assets").mapNotNull { it.objOrNull() }.firstOrNull { it.str("name").endsWith(".apk") } ?: return@withContext null
-        // Fond-0.1.0-b12.apk
-        val m = Regex("""Fond-(\d+)\.(\d+)\.(\d+)-b(\d+)\.apk""").find(asset.str("name")) ?: return@withContext null
-        val (a, b, c, n) = m.destructured
-        val code = (a.toInt() * 10_000 + b.toInt() * 100 + c.toInt()) * 1000 + n.toInt() % 1000
-        val u = Update("$a.$b.$c", n.toInt(), code, asset.str("browser_download_url"), o.str("body"))
-        _available.value = if (code > BuildConfig.VERSION_CODE) u else null
+        // Newest first: the first published release "v…" with an APK is the current version.
+        val (o, asset) = json.parseToJsonElement(body).arrOrNull()?.mapNotNull { it.objOrNull() }
+            ?.filter { it.str("tag_name").startsWith("v") && !it.bool("draft") && !it.bool("prerelease") }
+            ?.firstNotNullOfOrNull { r -> r.arr("assets").mapNotNull { it.objOrNull() }.firstOrNull { it.str("name").endsWith(".apk") }?.let { r to it } }
+            ?: return@withContext null
+        // Fond-3.4.0.apk. A version is newer when its number is: builds of the same version (the
+        // testing builds) aren't offered again.
+        val m = Regex("""Fond-(\d+)\.(\d+)\.(\d+)\.apk""").find(asset.str("name")) ?: return@withContext null
+        val (a, b, c) = m.destructured
+        val code = (a.toInt() * 10_000 + b.toInt() * 100 + c.toInt()) * 1000
+        val u = Update("$a.$b.$c", code, asset.str("browser_download_url"), o.str("body"))
+        val installed = BuildConfig.VERSION_CODE / 1000 * 1000
+        _available.value = if (code > installed) u else null
         _available.value
     }
 
     /** Downloads the APK and opens the system installer. */
     suspend fun install(u: Update, progress: (Float) -> Unit = {}) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val file = File(dir, "Fond-${u.version}-b${u.build}.apk")
+        val file = File(dir, "Fond-${u.version}.apk")
         withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(u.url).build()).execute().use { res ->
                 if (!res.isSuccessful) throw ApiException(res.code, "The update couldn’t be downloaded (${res.code}).")

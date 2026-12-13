@@ -1,19 +1,28 @@
 # Changelog
 
-## 3.4.0
+## v3.4.0 — 2026-12-13
 
-Fond now has phone apps, for iPhone and iPad and for Android. The server learns one thing so they can sign in.
+Fond now has phone apps, for iPhone and iPad and for Android, attached to this release. The server learns one thing so they can sign in.
 
+### Added
 - **Phone apps.** Native apps for the kitchen: timers that ring with the screen off, cook mode in big type, the shopping list and meal plan in your pocket, the cookbooks on their shelf, and **Save to Fond** in the share sheet of Safari and Chrome. They read every recipe exactly as the web app does, because the ingredient maths is the web app's own code, bundled into each app. Install and setup: [docs/apps.md](docs/apps.md).
+  - **Recipes**: the library with search, favorites, quick recipes, tags, four sorts and Surprise me. Everything last loaded opens instantly, even offline.
+  - **A recipe page made for the kitchen**: scale by servings, switch between as written, metric and US, weigh cups and spoons in grams, and baker's percentages with flour and total you can type in. Tick ingredients and steps as you go; your place is kept for a day.
+  - **Timers that ring**: tap any time in a step to start a timer. It rings on time with the phone locked, and floats above every screen while it runs.
+  - **Cook mode**: one step at a time in big type, with that step's ingredients and timers, and the screen kept on.
+  - **Shopping list and meal plan**: lines for the same food add up and update live when someone else changes the list; the week's recipes go on the list at the servings planned.
+  - **Cookbooks** on their shelf, each with its own leather cover.
+  - **Edit recipes like a document**, change the photo, note what changed, and put back any earlier version.
+  - On iPhone the app keeps the traditional iOS look on iOS 26 (no Liquid Glass). On Android it offers each new release itself.
 - **A sign-in of its own for each phone.** A phone signing in gets a token instead of a browser cookie, so it stays signed in however long it sits unopened. It shows under **Settings → API tokens** as “App · iPhone” or “App · Pixel 9”, where you can sign it out; signing out in the app deletes it. Browsers sign in as before.
 
-## 3.3.1
+## v3.3.1 — 2026-12-12
 
 - **One convention for every baker's figure**: an ingredient's weight divided by the flour's, as in chapter 2 of *Professional Baking*. **In the mix** is gone. It counted the fat and sugar inside each ingredient, so the same recipe showed sugar at 110% in one place and 113% in another, and fat at 62% and 72%. Sugar and fat are now the as-weighed figures everywhere.
 - **Balance** is four figures, each a ratio with its percentage, like `113 : 72 (157%)`: tougheners to tenderizers (flour, egg whites and milk solids against sugar, fat, yolks and leavening), sugar to fat, eggs to fat, and liquid to sugar with the eggs counted as liquid. Brown to white sugar shows under sugar to fat when a recipe has both. Each says what higher and lower mean, and what is usual for cakes, cookies and pastry.
 - Hydration still counts the water inside eggs, butter, milk and syrups.
 
-## 3.3.0
+## v3.3.0 — 2026-12-12
 
 Baker's percentages, read the way a bakeshop writes a formula.
 
@@ -30,7 +39,7 @@ Baker's percentages, read the way a bakeshop writes a formula.
 
 The method follows Wayne Gisslen's *Professional Baking*.
 
-## 3.2.0
+## v3.2.0 — 2026-12-11
 
 Editing a recipe is rebuilt: ingredients and steps are rows you type into and drag. The phone layout is tidied along the way.
 
@@ -53,11 +62,11 @@ Editing a recipe is rebuilt: ingredients and steps are rows you type into and dr
 - **Baker's figures** (flour, hydration, salt, total, starter) are an even table instead of a wrapped line.
 - Cover colours sit in even rows, Settings sections fade at the edge to show there are more, and the Cookbooks and Shopping list headings fit the narrowest phones.
 
-## 3.1.2
+## v3.1.2 — 2026-12-01
 
 - **What changed?** Saving a new version of a recipe without a note now asks for one in a small prompt first. It's still optional: **Save without a note** goes ahead as before, and **Keep editing** goes back to the recipe.
 
-## 3.1.1
+## v3.1.1 — 2026-11-28
 
 Saving from an iPhone, made plain: one button to set up, nothing to type.
 
@@ -69,7 +78,7 @@ Saving from an iPhone, made plain: one button to set up, nothing to type.
 - **One Shortcut for every Fond**, in `shortcut/`, to sign once on a Mac. It loads the page on the phone, so sites that turn servers away still save, and its notification says what happened: saved, already in Fond, or no recipe found (the link is then kept, to fill in later).
 - Members no longer see the build-it-yourself steps; the copied-link card says to tap **Paste**.
 
-## 3.1.0
+## v3.1.0 — 2026-11-28
 
 Cook mode, easier saving from an iPhone, and a shopping list that stays in step between phones.
 
@@ -90,7 +99,7 @@ Cook mode, easier saving from an iPhone, and a shopping list that stays in step 
 - With no signal, ticks and new lines are kept on the phone and sent when it reconnects.
 - **Share** sends the list as text to Messages, Reminders or any app.
 
-## 3.0.0
+## v3.0.0 — 2026-11-28
 
 Fond plans the week, adds up the shopping, reads like a book and prints like one.
 
@@ -146,7 +155,7 @@ Fond plans the week, adds up the shopping, reads like a book and prints like one
 
 Pull the new image and start it. The database gains the meal plan, shopping groups and two-step sign-in columns on first start. Back up the data folder first if you want a way back.
 
-## 2.1.0
+## v2.1.0 — 2026-11-28
 
 Fond learns to set a page like a cookbook, and binds every book in leather.
 
@@ -163,7 +172,7 @@ Fond learns to set a page like a cookbook, and binds every book in leather.
 - New API: cookbooks carry `leather` (the seed); `GET /leather/{seed}-{colour}-{s|l}.jpg` serves the hide. Drawn hides are kept in `leather/` in the data folder.
 - Fixed: printed notes could jump to a second page with room to spare; the Compact style drew a stray outline.
 
-## 2.0.0
+## v2.0.0 — 2026-11-25
 
 Fond learns to weigh, and to remember.
 
@@ -201,7 +210,7 @@ Pull the new image and start it. The database is migrated in place; back up the 
 
 AUSNUT 2023 is © Food Standards Australia New Zealand, used under CC BY 4.0. USDA data is in the public domain.
 
-## 1.0.0
+## v1.0.0 — 2026-11-25
 
 First release.
 

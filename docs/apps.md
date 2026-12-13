@@ -9,7 +9,10 @@ Native apps for iPhone and iPad and for Android, for the kitchen: timers that ri
 <img src="https://raw.githubusercontent.com/au12/Fond/screenshots-android/6-shopping.png" width="24%" alt="The shopping list on Android">
 </p>
 
-- **Android:** download the APK from the newest [android-v… release](https://github.com/au12/Fond/releases?q=android-v&expanded=true) and open it. After that the app offers each new version itself.
-- **iPhone and iPad:** through TestFlight once it's set up (see [apple/README.md](../apple/README.md)), or the unsigned `.ipa` on the newest [ios-v… release](https://github.com/au12/Fond/releases?q=ios-v&expanded=true) with AltStore or Sideloadly.
+The apps have the server's version and come with each [Fond release](https://github.com/au12/Fond/releases/latest): `Fond-<version>.apk` and `Fond-<version>.ipa`.
+
+- **Android:** download the APK from the newest release and open it. After that the app offers each new release itself.
+- **iPhone and iPad:** through TestFlight (setup in [apple/README.md](../apple/README.md)), or the unsigned `.ipa` from the newest release with AltStore or Sideloadly.
+- **Testing builds** of the newest code on `main` are on the [android-latest](https://github.com/au12/Fond/releases/tag/android-latest) and [ios-latest](https://github.com/au12/Fond/releases/tag/ios-latest) prereleases. The Android app never offers these as updates.
 
 Sign in with the server's address and your Fond username and password (and your two-step code, if you use one). Each phone gets a token of its own, listed under **Settings → API tokens** on the web, where you can sign it out. The apps need Fond 3.4.0 or later. How they're built, tested and released: [android/README.md](../android/README.md), [apple/README.md](../apple/README.md) and [mobile/README.md](../mobile/README.md).

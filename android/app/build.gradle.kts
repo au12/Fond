@@ -7,9 +7,9 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// The app has its own version (android/VERSION), separate from the server's. CI passes its run
-// number as FOND_BUILD_NUMBER, so every build it publishes updates the one before.
-val appVersion = rootProject.file("VERSION").readText().trim().removePrefix("v")
+// The app has Fond's version: the repository's VERSION file, shared with the server and the iPhone
+// app. CI passes its run number as FOND_BUILD_NUMBER, so every build it publishes updates the one before.
+val appVersion = rootProject.file("../VERSION").readText().trim().removePrefix("v")
 val versionParts = appVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 } + listOf(0, 0, 0)
 val buildNumber = (System.getenv("FOND_BUILD_NUMBER")?.toIntOrNull() ?: 0) % 1000
 val appVersionCode = (versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]) * 1000 + buildNumber

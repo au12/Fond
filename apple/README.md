@@ -1,24 +1,23 @@
 # Fond for iPhone and iPad
 
-A native app (Swift, SwiftUI) for your Fond server, with a Share extension so Safari's share sheet can save a recipe. Bundle ID `com.au12.fond` (the extension is `com.au12.fond.share`), iOS 17 and later. It keeps the traditional iOS look on iOS 26 (no Liquid Glass, via `UIDesignRequiresCompatibility`). What it does is in [CHANGELOG.md](CHANGELOG.md); how it reads recipes is in [../mobile/README.md](../mobile/README.md).
+A native app (Swift, SwiftUI) for your Fond server, with a Share extension so Safari's share sheet can save a recipe. Bundle ID `com.au12.fond` (the extension is `com.au12.fond.share`), iOS 17 and later. It keeps the traditional iOS look on iOS 26 (no Liquid Glass, via `UIDesignRequiresCompatibility`). It has Fond's version (the `VERSION` file at the top of the repository) and comes with each Fond release; what changed is in [../CHANGELOG.md](../CHANGELOG.md); how it reads recipes is in [../mobile/README.md](../mobile/README.md).
 
 ## TestFlight: what's needed once
 
-CI builds and uploads every push that touches the app, as soon as these exist:
+CI signs each release (and each run started by hand) and uploads it to TestFlight as soon as these exist:
 
-1. **The App Store Connect record.** [App Store Connect](https://appstoreconnect.apple.com) → Apps → + → New App: iOS, name "Fond" (if the name is taken, something like "Fond Recipes"; the home-screen name stays "Fond"), bundle ID `com.au12.fond` (register it first under Certificates, Identifiers & Profiles → Identifiers if it isn't offered), SKU `fond`.
-2. **The secrets**, the same four DogEar uses (Fond repository → Settings → Secrets and variables → Actions): `APPLE_TEAM_ID`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`, `APPLE_API_KEY_P8` (the `.p8` key, base64). The API key needs the App Manager role so CI can register the extension's identifier and make the profiles.
-3. **A registered device.** Apple won't sign the first build until at least one iPhone or iPad is registered with the team (Certificates, Identifiers & Profiles → Devices). Until then the upload fails with a warning and the release still goes out unsigned.
-4. **Testers.** In TestFlight, add yourself (and your wife) to an internal group; each released version then arrives in the TestFlight app on its own.
+1. **The App Store Connect record.** [App Store Connect](https://appstoreconnect.apple.com) → Apps → + → New App: iOS, name "Fond" (if the name is taken, something like "Fond Recipes"; the home-screen name stays "Fond"), bundle ID `com.au12.fond` (register it first under Certificates, Identifiers & Profiles → Identifiers if it isn't offered), SKU `fond`. CI registers the Share extension's `com.au12.fond.share` itself.
+2. **The secrets**, the same four names DogEar uses (github.com/au12/Fond → Settings → Secrets and variables → Actions): `APPLE_TEAM_ID`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`, `APPLE_API_KEY_P8` (the `.p8` file, base64'd or pasted as-is). The key must have the **Admin** role: Xcode's cloud signing won't make an App Store distribution certificate for any other ("Cloud signing permission error"). One team key works for every app, so DogEar's can be reused.
+3. **A registered device.** Apple won't sign the first build until at least one iPhone or iPad is registered with the team (Certificates, Identifiers & Profiles → Devices). Until then the upload fails with a warning and the release still goes out with the unsigned `.ipa`.
+4. **Testers.** In TestFlight, add yourself and the household to an internal group; each release then arrives in the TestFlight app on its own, once Apple has processed it (usually 5–30 minutes).
 
-The build number is the workflow's run number, so it always goes up. Without the secrets, CI still builds an unsigned `.ipa` (on the `ios-latest` release) for AltStore or Sideloadly.
+The build number is the workflow's run number, so it always goes up. A failed upload warns in the run and in the release notes, and doesn't stop the release; fix the cause and start the workflow by hand (Actions → Build and publish → Run workflow) to upload the same version.
 
 ## Releases
 
-- Every push to `main` that touches `apple/`, `mobile/` or the web app's recipe code (`web/src/lib`, `web/src/data`) runs `.github/workflows/ios.yml`: the shared core's tests, the app built, and the rolling prerelease `ios-latest` with the unsigned `.ipa` (the release stays and its file is replaced).
-- A new number in `apple/VERSION` makes the release `ios-v<version>` and, when the secrets are set, sends that build to TestFlight. To send a build between releases, start the workflow by hand (Actions → iPhone app → Run workflow). A failed upload warns and doesn't stop the release.
-- Changing the number in `apple/VERSION` (with its section at the top of `CHANGELOG.md`) also makes a permanent release, `ios-v<version>`. Change `MARKETING_VERSION` in `project.yml` to match; CI passes the VERSION file's number either way.
-- In parallel, a job starts a server with the demo recipes and runs the app on an iPhone simulator: the shared core's tests in JavaScriptCore (`Tests/`) and a tour through every screen (`UITests/`) with screenshots, published to the `screenshots-ios` branch for the README.
+- Every push to `main` that touches `apple/`, `mobile/` or the web app files the shared core is bundled from runs the iPhone jobs in `.github/workflows/docker.yml`: an unsigned `.ipa` put on the rolling prerelease `ios-latest` (the release stays and its file is replaced), and on a simulator the shared core's tests in JavaScriptCore (`Tests/`) and a tour through every screen (`UITests/`) with screenshots, published to the `screenshots-ios` branch for the README.
+- A new number in the top-level `VERSION` (with its section in `CHANGELOG.md`) makes the Fond release `v<version>` with `Fond-<version>.ipa` attached, and sends that build to TestFlight. CI passes the version to Xcode, so `MARKETING_VERSION` in `project.yml` stays `0.0.0`.
+- Commits headed `iPhone:`, `iPad:` or `iOS:` that change only the shared core skip the Android jobs (and `Android:` skips these); `[full ci]` in a commit message runs everything.
 
 ## Building it yourself
 
