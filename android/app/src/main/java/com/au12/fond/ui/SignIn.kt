@@ -63,8 +63,10 @@ fun SignInScreen() {
 
     // Signed in: put the keyboard away before the library appears, so it doesn't sit over it.
     suspend fun done(out: kotlinx.serialization.json.JsonObject) {
-        focus.clearFocus()
-        keyboard?.hide()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+            focus.clearFocus()
+            keyboard?.hide()
+        }
         store.signedIn(server, out)
     }
 
