@@ -127,6 +127,9 @@ type credentials struct {
 	Name     string `json:"name"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
+	// App names the device when one of the phone apps signs in: it gets a token of its own instead of a
+	// cookie, listed with the API tokens so it can be signed out from Settings.
+	App string `json:"app"`
 }
 
 func (c *credentials) validate() error {
@@ -194,10 +197,27 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		s.writeJSON(w, r, 200, map[string]any{"twoFactor": true, "ticket": s.tickets.issue(u.ID)})
 		return nil
 	}
+	if c.App != "" {
+		return s.appSignIn(w, r, u, c.App)
+	}
 	if err := s.startSession(w, r, u); err != nil {
 		return err
 	}
 	return s.me(w, r, u)
+}
+
+// appSignIn gives a phone app its own token for this device. It lasts until someone deletes it
+// (Settings, API tokens) or the app signs out, so an app that sits unopened for a month still works.
+func (s *Server) appSignIn(w http.ResponseWriter, r *http.Request, u *User, device string) error {
+	name := clipStr("App · "+strings.TrimSpace(device), 60)
+	token := "fond_" + randToken(30)
+	if err := s.store.Exec(`INSERT INTO tokens (user_id, name, hash, created_at) VALUES (?,?,?,?)`, u.ID, name, hashToken(token), now()); err != nil {
+		return err
+	}
+	out := s.meData(r, u)
+	out["token"] = token
+	s.writeJSON(w, r, 200, out)
+	return nil
 }
 
 func humanWait(d time.Duration) string {
@@ -208,6 +228,12 @@ func humanWait(d time.Duration) string {
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
+	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		// A phone app signing out gives up its token.
+		s.store.Exec(`DELETE FROM tokens WHERE hash=?`, hashToken(strings.TrimSpace(h[7:])))
+		s.writeJSON(w, r, 200, map[string]bool{"ok": true})
+		return nil
+	}
 	if c, err := r.Cookie(cookieName); err == nil && s.cop.Check(r) == nil {
 		s.store.Exec(`DELETE FROM sessions WHERE id=?`, hashToken(c.Value))
 	}
@@ -216,11 +242,15 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) me(w http.ResponseWriter, r *http.Request, u *User) error {
-	s.writeJSON(w, r, 200, map[string]any{
+func (s *Server) meData(r *http.Request, u *User) map[string]any {
+	return map[string]any{
 		"user": u, "version": s.cfg.Version, "origin": s.origin(r), "shortcut": s.shortcutLink(),
 		"features": map[string]bool{"ai": s.aiConfig().ready()},
-	})
+	}
+}
+
+func (s *Server) me(w http.ResponseWriter, r *http.Request, u *User) error {
+	s.writeJSON(w, r, 200, s.meData(r, u))
 	return nil
 }
 

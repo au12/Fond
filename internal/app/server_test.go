@@ -165,3 +165,30 @@ func TestPasswordHash(t *testing.T) {
 		t.Fatal("password verification is wrong")
 	}
 }
+
+func TestAppSignIn(t *testing.T) {
+	c, _ := newTestServer(t)
+	c.do("POST", "/api/auth/setup", map[string]string{"username": "cook", "password": "correct horse"})
+	app := &client{t: t, c: &http.Client{}, base: c.base}
+	code, out := app.do("POST", "/api/auth/login", map[string]string{"username": "cook", "password": "correct horse", "app": "Pixel 9"})
+	token, _ := out["token"].(string)
+	if code != 200 || !strings.HasPrefix(token, "fond_") || out["user"] == nil {
+		t.Fatalf("app sign-in = %d %v", code, out)
+	}
+	if code, _ := app.do("GET", "/api/recipes", nil, "Authorization", "Bearer "+token); code != 200 {
+		t.Fatalf("app token = %d", code)
+	}
+	// The device is listed with the tokens, so it can be signed out from Settings.
+	res, _ := c.c.Get(c.base + "/api/me/tokens")
+	var list []map[string]any
+	json.NewDecoder(res.Body).Decode(&list)
+	if len(list) != 1 || list[0]["name"] != "App · Pixel 9" {
+		t.Errorf("tokens = %v", list)
+	}
+	if code, _ := app.do("POST", "/api/auth/logout", nil, "Authorization", "Bearer "+token); code != 200 {
+		t.Fatalf("app sign-out = %d", code)
+	}
+	if code, _ := app.do("GET", "/api/recipes", nil, "Authorization", "Bearer "+token); code != 401 {
+		t.Errorf("token still works after sign-out: %d", code)
+	}
+}

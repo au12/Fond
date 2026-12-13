@@ -196,7 +196,7 @@ func (s *Server) loginCode(w http.ResponseWriter, r *http.Request) error {
 	if err := s.cop.Check(r); err != nil {
 		return fail(403, "Cross-site request blocked")
 	}
-	var in struct{ Ticket, Code string }
+	var in struct{ Ticket, Code, App string }
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
@@ -219,6 +219,9 @@ func (s *Server) loginCode(w http.ResponseWriter, r *http.Request) error {
 		return fail(401, "That code isn't right. Codes change every 30 seconds.")
 	}
 	s.tickets.drop(in.Ticket)
+	if in.App != "" {
+		return s.appSignIn(w, r, u, in.App)
+	}
 	if err := s.startSession(w, r, u); err != nil {
 		return err
 	}
