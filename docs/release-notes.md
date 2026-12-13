@@ -1,6 +1,6 @@
 Fond 3.4.0 — phone apps.
 
-- **Fond for iPhone and iPad, and for Android.** Native apps with timers that ring with the screen off, cook mode, the shopping list and meal plan, the cookbooks, and **Save to Fond** in the share sheet. They read recipes exactly as the web app does. Get them from the [android-latest](https://github.com/au12/Fond/releases/tag/android-latest) and [ios-latest](https://github.com/au12/Fond/releases/tag/ios-latest) releases; setup is in [docs/apps.md](https://github.com/au12/Fond/blob/main/docs/apps.md).
+- **Fond for iPhone and iPad, and for Android.** Native apps with timers that ring with the screen off, cook mode, the shopping list and meal plan, the cookbooks, and **Save to Fond** in the share sheet. They read recipes exactly as the web app does. Get them from the [android-v0.1.0](https://github.com/au12/Fond/releases/tag/android-v0.1.0) and [ios-v0.1.0](https://github.com/au12/Fond/releases/tag/ios-v0.1.0) releases; setup is in [docs/apps.md](https://github.com/au12/Fond/blob/main/docs/apps.md).
 - **Each phone signs in with a token of its own**, listed under **Settings → API tokens**, where you can sign it out. The apps need this release or later.
 
 ```sh
