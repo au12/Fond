@@ -67,13 +67,13 @@ struct RemoteImage: View {
     }
 }
 
-func imageURL(_ store: Store, _ key: String, thumb: Bool) -> URL? { store.api.url("/img/\(key)\(thumb ? "_t" : "").jpg") }
+@MainActor func imageURL(_ store: Store, _ key: String, thumb: Bool) -> URL? { store.api.url("/img/\(key)\(thumb ? "_t" : "").jpg") }
 
 private let TINTS: [UInt32] = [0xE7EEE6, 0xFBF2CB, 0xF6E3D7, 0xE3ECF1, 0xEFE6F0, 0xE9EEDB, 0xF8E9C9, 0xE0EFE9]
 private let TINTS_DARK: [UInt32] = [0x1F2C25, 0x3A3418, 0x3A2A20, 0x1F2B33, 0x2E2433, 0x2A2F1C, 0x3A2F17, 0x1B302A]
 
 /// The same soft background the web app gives a recipe without a photo.
-func tint(_ seed: String) -> Color {
+func tintFor(_ seed: String) -> Color {
     var h: UInt32 = 0
     for u in seed.utf16 { h = h &* 31 &+ UInt32(u) }
     let i = Int(h % UInt32(TINTS.count))
@@ -101,7 +101,7 @@ struct Photo: View {
             RemoteImage(url: imageURL(store, image, thumb: thumb), maxPixels: thumb ? 700 : 1800, placeholder: parseHex(color) ?? P.sunk)
         } else {
             ZStack {
-                tint(title)
+                tintFor(title)
                 Image(store.foodIcon(title, tags)).resizable().renderingMode(.template).scaledToFit()
                     .frame(width: iconSize, height: iconSize).foregroundStyle(P.ink2.opacity(0.75))
             }

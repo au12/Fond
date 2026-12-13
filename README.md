@@ -131,6 +131,22 @@ docker run -d --user 1000:1000 --read-only --cap-drop ALL \
 
 Point the proxy at port `8080` and set `FOND_BASE_URL` to the public address so share links and link previews use it. With Nginx Proxy Manager no custom configuration is needed. Fond trusts `X-Forwarded-*` headers only from private-range addresses by default; narrow that with `FOND_TRUSTED_PROXIES` if you like. HTTPS is required for installing Fond as an app and for the Android share target.
 
+## Phone apps
+
+Native apps for iPhone and iPad and for Android, for the kitchen: timers that ring with the screen off, cook mode in big type, the shopping list in your pocket, and **Save to Fond** in the share sheet of Safari and Chrome. They sign in to your own server and read every recipe exactly as the web app does: the ingredient maths is the web app's own code, bundled into each app.
+
+<p>
+<img src="https://raw.githubusercontent.com/au12/Fond/screenshots-ios/iphone-2-recipe.png" width="24%" alt="A recipe on iPhone">
+<img src="https://raw.githubusercontent.com/au12/Fond/screenshots-ios/iphone-5-cook-step.png" width="24%" alt="Cook mode on iPhone">
+<img src="https://raw.githubusercontent.com/au12/Fond/screenshots-android/1-library.png" width="24%" alt="The library on Android">
+<img src="https://raw.githubusercontent.com/au12/Fond/screenshots-android/6-shopping.png" width="24%" alt="The shopping list on Android">
+</p>
+
+- **Android:** download the APK from the [android-latest](https://github.com/au12/Fond/releases/tag/android-latest) release and open it. After that the app offers each new build itself.
+- **iPhone and iPad:** through TestFlight once it's set up (see [apple/README.md](apple/README.md)), or the unsigned `.ipa` on the [ios-latest](https://github.com/au12/Fond/releases/tag/ios-latest) release with AltStore or Sideloadly.
+
+Sign in with the server's address and your Fond username and password (and your two-step code, if you use one). Each phone gets a token of its own, listed under **Settings → API tokens** on the web, where you can sign it out. The apps need a server from December 2026 or later (the `:latest` image). How they're built, tested and released: [android/README.md](android/README.md), [apple/README.md](apple/README.md) and [mobile/README.md](mobile/README.md).
+
 ## Save recipes from your phone
 
 **Android.** Open Fond in Chrome and choose **Add to Home screen → Install**. Fond then appears in the share sheet of every app.
@@ -278,7 +294,7 @@ cd web && npm install && npm run build && cd ..   # build the client into web/di
 FOND_DATA=./data go run ./cmd/fond                 # http://localhost:8080
 ```
 
-Releases are cut by changing the number in `VERSION`; the workflow then publishes the versioned image and creates the GitHub release.
+Releases are cut by changing the number in `VERSION`; the workflow then publishes the versioned image and creates the GitHub release. The phone apps have versions and workflows of their own (`android/VERSION`, `apple/VERSION`).
 
 For live reload, run `npm run dev` in `web/` (it proxies the API to port 8080). `go test ./...` and `npm test` run the server and parser tests. To change what an ingredient weighs, edit `scripts/foods/foods.txt` and run `python3 scripts/foods/build.py`; see [`scripts/foods/README.md`](scripts/foods/README.md). `scripts/seed_demo.py` fills a fresh instance with the demo recipes used in the screenshots.
 
