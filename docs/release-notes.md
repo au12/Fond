@@ -1,10 +1,10 @@
-Fond 3.3.1 — one convention for every baker's figure.
+Fond 3.4.0 — phone apps.
 
-- **Sugar and fat read the same everywhere.** Every figure is an ingredient's weight divided by the flour's, as weighed. **In the mix**, which counted the fat and sugar inside each ingredient and so showed a second, different figure for each, is gone.
-- **Balance** is four figures, each a ratio with its percentage: tougheners to tenderizers, sugar to fat, eggs to fat, and liquid to sugar. Each says what higher and lower mean, and what is usual for cakes, cookies and pastry.
+- **Fond for iPhone and iPad, and for Android.** Native apps with timers that ring with the screen off, cook mode, the shopping list and meal plan, the cookbooks, and **Save to Fond** in the share sheet. They read recipes exactly as the web app does. Get them from the [android-latest](https://github.com/au12/Fond/releases/tag/android-latest) and [ios-latest](https://github.com/au12/Fond/releases/tag/ios-latest) releases; setup is in [docs/apps.md](https://github.com/au12/Fond/blob/main/docs/apps.md).
+- **Each phone signs in with a token of its own**, listed under **Settings → API tokens**, where you can sign it out. The apps need this release or later.
 
 ```sh
-docker run -d --name fond -p 8080:8080 -v ./data:/data ghcr.io/au12/fond:3.3.1
+docker run -d --name fond -p 8080:8080 -v ./data:/data ghcr.io/au12/fond:3.4.0
 ```
 
 Upgrading needs nothing but the new image.

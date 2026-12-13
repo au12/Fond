@@ -100,7 +100,7 @@ class Store(private val context: Context, val session: Session, val api: Api, va
     suspend fun signedIn(server: String, me: JsonObject) {
         val token = me.str("token")
         // Servers before the phone apps sign in with a cookie and send no token.
-        if (token.isEmpty()) throw ApiException(0, "This Fond server is too old for the app. Update it (the :latest image) and try again.")
+        if (token.isEmpty()) throw ApiException(0, "This Fond server is too old for the app. Update it to Fond 3.4.0 or later and try again.")
         session.server = server
         session.token = token
         session.username = (me.obj("user"))?.str("username") ?: ""

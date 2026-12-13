@@ -86,7 +86,7 @@ final class Store {
     func didSignIn(server: String, me out: JSON) async throws {
         // Servers before the phone apps sign in with a cookie and send no token.
         guard let token = out["token"]?.string, !token.isEmpty else {
-            throw APIError(status: 0, message: "This Fond server is too old for the app. Update it (the :latest image) and try again.")
+            throw APIError(status: 0, message: "This Fond server is too old for the app. Update it to Fond 3.4.0 or later and try again.")
         }
         session = Session(server: server, token: out["token"]?.string ?? "", username: out["user"]?["username"]?.string ?? "")
         session.save()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.4.0
+
+Fond now has phone apps, for iPhone and iPad and for Android. The server learns one thing so they can sign in.
+
+- **Phone apps.** Native apps for the kitchen: timers that ring with the screen off, cook mode in big type, the shopping list and meal plan in your pocket, the cookbooks on their shelf, and **Save to Fond** in the share sheet of Safari and Chrome. They read every recipe exactly as the web app does, because the ingredient maths is the web app's own code, bundled into each app. Install and setup: [docs/apps.md](docs/apps.md).
+- **A sign-in of its own for each phone.** A phone signing in gets a token instead of a browser cookie, so it stays signed in however long it sits unopened. It shows under **Settings → API tokens** as “App · iPhone” or “App · Pixel 9”, where you can sign it out; signing out in the app deletes it. Browsers sign in as before.
+
 ## 3.3.1
 
 - **One convention for every baker's figure**: an ingredient's weight divided by the flour's, as in chapter 2 of *Professional Baking*. **In the mix** is gone. It counted the fat and sugar inside each ingredient, so the same recipe showed sugar at 110% in one place and 113% in another, and fat at 62% and 72%. Sugar and fat are now the as-weighed figures everywhere.
