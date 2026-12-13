@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fond servers usually sit behind HTTPS. Plain http is allowed for a server on the home network
+     (an Unraid box at 192.168.x.x:8080). User-installed certificates are trusted for self-signed setups. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

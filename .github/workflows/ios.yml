@@ -1,0 +1,176 @@
+name: iPhone app
+
+# Every push to main that touches the iPhone and iPad app, or the shared core it runs (mobile/core,
+# built from web/src/lib), tests the app on a simulator and builds it: signed and uploaded to
+# TestFlight when the Apple secrets are set (see apple/README.md), and as an unsigned .ipa on the
+# rolling prerelease "ios-latest". A new number in apple/VERSION also makes a permanent release,
+# ios-v<version>, with that version's notes from apple/CHANGELOG.md. The server's releases and its
+# "Latest" badge are left alone.
+on:
+  push:
+    branches: [main]
+    paths: ['apple/**', 'mobile/**', 'web/src/lib/**', 'web/src/data/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['apple/**', 'mobile/**', 'web/src/lib/**', 'web/src/data/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The release build: on a runner of its own, so a release doesn't wait for the simulator tests.
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      versioned: ${{ steps.v.outputs.versioned }}
+      signed: ${{ steps.builds.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: |
+          version="$(tr -d ' \n\r' < apple/VERSION)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ github.event_name }}" != "pull_request" ] \
+             && [ -z "$(git ls-remote --tags origin "refs/tags/ios-v$version")" ]; then
+            echo "versioned=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "versioned=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/core/package-lock.json
+      - name: Build and test the shared core
+        working-directory: mobile/core
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Generate the Xcode project
+        working-directory: apple
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+      - name: Build
+        id: builds
+        working-directory: apple
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          UPLOAD_TESTFLIGHT: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        run: sh scripts/release-builds.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: Fond-*.ipa
+          retention-days: 30
+
+  # The app on an iPhone simulator against a real server with the demo recipes: the shared core's
+  # tests, then a tour through every screen with screenshots.
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the simulator
+        id: sim
+        run: python3 apple/scripts/pick-simulators.py | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Start a server with the demo recipes
+        run: sh mobile/scripts/demo-server.sh 8080
+      - name: Build the shared core
+        working-directory: mobile/core
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Generate the Xcode project
+        working-directory: apple
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build the app and test it
+        working-directory: apple
+        env:
+          TEST_RUNNER_FOND_SERVER: http://localhost:8080
+          UDID: ${{ steps.sim.outputs.iphone }}
+        run: |
+          set -o pipefail
+          echo "Testing on $(xcrun simctl list devices | grep "$UDID")"
+          xcodebuild test -project Fond.xcodeproj -scheme Fond -destination "id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/ios.xcresult" -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild-ios.log" | grep -iE "error:|test case|test suite|executed|takes|\*\* " || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/xcodebuild-ios.log" || { grep -E -A6 "error" "$RUNNER_TEMP/xcodebuild-ios.log" | head -200; exit 1; }
+      - name: Collect the screenshots
+        if: always()
+        run: sh apple/scripts/ci-results.sh ios
+      - name: Publish the screenshots (branch "screenshots-ios", used by the README)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('shots-apple/iphone-*.png') != ''
+        run: |
+          cd shots-apple
+          rm -f failure-*.png *.txt
+          git init -q -b screenshots-ios
+          git config user.name "github-actions[bot]"
+          git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Screenshots of the iPhone app at ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" screenshots-ios
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: |
+            server.log
+            shots-apple/
+            ${{ runner.temp }}/xcodebuild-ios.log
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-ipa
+      - name: Notes
+        run: |
+          {
+            echo "The newest build of Fond for iPhone and iPad: version $VERSION, build ${{ github.run_number }}, from ${GITHUB_SHA::7}."
+            echo
+            if [ "${{ needs.build.outputs.signed }}" = "true" ]; then
+              echo "This build is also on TestFlight. The .ipa here is unsigned, for AltStore or Sideloadly."
+            else
+              echo "> Unsigned: install it with AltStore or Sideloadly, which sign it with your Apple ID. TestFlight builds start once the Apple secrets are set (apple/README.md)."
+            fi
+          } > "$RUNNER_TEMP/latest.md"
+          awk -v v="## v$VERSION" 'index($0, v) == 1 {on=1; next} on && /^## v/ {exit} on {print}' apple/CHANGELOG.md > "$RUNNER_TEMP/version.md"
+      - name: Rolling release "ios-latest"
+        run: |
+          gh release delete ios-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create ios-latest Fond-*.ipa --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Fond for iPhone · latest build ($VERSION, build ${{ github.run_number }})" --notes-file "$RUNNER_TEMP/latest.md"
+      - name: Versioned release
+        if: needs.build.outputs.versioned == 'true'
+        run: |
+          gh release create "ios-v$VERSION" Fond-*.ipa --latest=false --target "$GITHUB_SHA" \
+            --title "Fond for iPhone $VERSION" --notes-file "$RUNNER_TEMP/version.md"

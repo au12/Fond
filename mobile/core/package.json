@@ -1,0 +1,13 @@
+{
+  "name": "fond-mobile-core",
+  "private": true,
+  "type": "module",
+  "description": "Fond's ingredient maths for the iPhone and Android apps, built from the web app's own code.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

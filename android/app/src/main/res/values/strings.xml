@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fond</string>
+    <string name="share_label">Save to Fond</string>
+    <string name="timers_channel">Cooking timers</string>
+    <string name="timers_channel_about">Rings when a timer you started from a recipe is done.</string>
+</resources>

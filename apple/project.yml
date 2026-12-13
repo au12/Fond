@@ -1,0 +1,105 @@
+# The Xcode project for the iPhone and iPad app, generated with XcodeGen:
+#   brew install xcodegen && xcodegen generate
+# (run in this folder; the generated Fond.xcodeproj isn't kept in git). The shared core
+# (Resources/core.js) is built from the web app's code: `npm ci && npm run build` in mobile/core.
+name: Fond
+options:
+  bundleIdPrefix: com.au12
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  groupSortPosition: top
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+    DEAD_CODE_STRIPPING: YES
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  Fond:
+    type: application
+    platform: iOS
+    sources:
+      - path: Fond
+      - path: Shared
+      - path: Resources/Assets.xcassets
+      - path: Resources/Fonts
+        buildPhase: resources
+      - path: Resources/core.js
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: FondShare
+    settings:
+      base:
+        PRODUCT_NAME: Fond
+        PRODUCT_BUNDLE_IDENTIFIER: com.au12.fond
+        INFOPLIST_FILE: Fond/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Fond/Fond.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    preBuildScripts:
+      - name: Check that the shared core is built
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ ! -f "${SRCROOT}/Resources/core.js" ]; then
+            echo "error: The shared core isn't built yet. In mobile/core, run: npm ci && npm run build"
+            exit 1
+          fi
+    scheme:
+      testTargets:
+        - FondTests
+        - FondUITests
+
+  FondShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_NAME: FondShare
+        PRODUCT_BUNDLE_IDENTIFIER: com.au12.fond.share
+        INFOPLIST_FILE: Share/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Share/FondShare.entitlements
+        SKIP_INSTALL: YES
+
+  FondTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Fond
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.au12.fond.tests
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Fond.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Fond"
+
+  FondUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Fond
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.au12.fond.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Fond

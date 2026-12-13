@@ -11,3 +11,18 @@ web/dist/*
 # Source databases downloaded by scripts/foods/build.py
 scripts/foods/.cache/
 __pycache__/
+
+# Phone apps
+mobile/core/node_modules/
+mobile/core/dist/
+apple/Fond.xcodeproj/
+apple/Resources/core.js
+apple/build/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/app/src/main/assets/core.js
+*.jks
