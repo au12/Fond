@@ -13,9 +13,10 @@ import okhttp3.Request
 import java.io.File
 
 /**
- * The app isn't in the Play Store: every build CI publishes goes on the GitHub release
- * "android-latest". This checks it (at most once a day by itself, or when asked in Settings), and
- * hands a newer APK to the system installer.
+ * The app isn't in the Play Store: each released version (android/VERSION) is a GitHub release
+ * "android-v<version>". This checks for the newest one (at most once a day by itself, or when asked in
+ * Settings), and hands a newer APK to the system installer. Testing builds on "android-latest" are
+ * never offered.
  */
 class Updater(private val context: Context, private val http: OkHttpClient) {
     data class Update(val version: String, val build: Int, val code: Int, val url: String, val notes: String)
@@ -26,11 +27,13 @@ class Updater(private val context: Context, private val http: OkHttpClient) {
 
     suspend fun check(force: Boolean = false): Update? = withContext(Dispatchers.IO) {
         if (!force && System.currentTimeMillis() - prefs.getLong("checked", 0) < 20 * 3600 * 1000) return@withContext _available.value
-        val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases/tags/android-latest")
+        val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases?per_page=30")
             .header("Accept", "application/vnd.github+json").build()
         val body = runCatching { http.newCall(req).execute().use { if (it.isSuccessful) it.body.string() else null } }.getOrNull() ?: return@withContext null
         prefs.edit().putLong("checked", System.currentTimeMillis()).apply()
-        val o = json.parseToJsonElement(body).objOrNull() ?: return@withContext null
+        // Newest first: the first non-draft "android-v…" release is the current version.
+        val o = json.parseToJsonElement(body).arrOrNull()?.mapNotNull { it.objOrNull() }
+            ?.firstOrNull { it.str("tag_name").startsWith("android-v") && !it.bool("draft") } ?: return@withContext null
         val asset = o.arr("assets").mapNotNull { it.objOrNull() }.firstOrNull { it.str("name").endsWith(".apk") } ?: return@withContext null
         // Fond-0.1.0-b12.apk
         val m = Regex("""Fond-(\d+)\.(\d+)\.(\d+)-b(\d+)\.apk""").find(asset.str("name")) ?: return@withContext null

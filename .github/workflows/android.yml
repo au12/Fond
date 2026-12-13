@@ -1,16 +1,17 @@
 name: Android app
 
-# Every push to main that touches the Android app, or the shared core it runs (mobile/core, built from
-# web/src/lib), tests and builds the APK and publishes it on the rolling prerelease "android-latest",
-# which the app checks for updates. A new number in android/VERSION also makes a permanent release,
-# android-v<version>, with that version's notes from android/CHANGELOG.md. The server's releases and
-# its "Latest" badge are left alone.
+# Every push to main that touches the Android app, or the files its shared core is built from
+# (mobile/core bundles them; mobile/core/test/paths.test.mjs checks this list covers them all), tests
+# and builds the APK and puts it on the rolling prerelease "android-latest", for trying changes.
+# A new number in android/VERSION makes the release: android-v<version>, with that version's notes
+# from android/CHANGELOG.md, which is what the app offers as an update. The server's releases and its
+# "Latest" badge are left alone.
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'mobile/**', 'web/src/lib/**', 'web/src/data/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'mobile/**', 'web/src/data/foods.json', 'web/src/lib/foodIcons.ts', 'web/src/lib/foods.ts', 'web/src/lib/formula.ts', 'web/src/lib/ingredients.ts', 'web/src/lib/nutrition.ts', 'web/src/lib/salt.ts', 'web/src/lib/shopping.ts', 'web/src/lib/stepIngredients.ts', 'web/src/lib/steps.ts', 'web/src/lib/weighing.ts', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', 'mobile/**', 'web/src/lib/**', 'web/src/data/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'mobile/**', 'web/src/data/foods.json', 'web/src/lib/foodIcons.ts', 'web/src/lib/foods.ts', 'web/src/lib/formula.ts', 'web/src/lib/ingredients.ts', 'web/src/lib/nutrition.ts', 'web/src/lib/salt.ts', 'web/src/lib/shopping.ts', 'web/src/lib/stepIngredients.ts', 'web/src/lib/steps.ts', 'web/src/lib/weighing.ts', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -184,20 +185,28 @@ jobs:
       - name: Notes
         run: |
           {
-            echo "The newest build of Fond for Android: version $VERSION, build ${{ github.run_number }}, from ${GITHUB_SHA::7}."
+            echo "The newest build of Fond for Android from main: version $VERSION, build ${{ github.run_number }}, from ${GITHUB_SHA::7}. For trying changes before they're released."
             echo
-            echo "Install it once from here; after that the app offers each new build itself (Settings, Check for updates)."
+            echo "The app's own update offer follows the versioned releases (android-v…), not this one."
             if [ "${{ needs.build.outputs.signed }}" != "true" ]; then
               echo
               echo "> This APK is signed with the public development key in the repository, because no release key was set up (see android/README.md). Install it only from this page."
             fi
           } > "$RUNNER_TEMP/latest.md"
           awk -v v="## v$VERSION" 'index($0, v) == 1 {on=1; next} on && /^## v/ {exit} on {print}' android/CHANGELOG.md > "$RUNNER_TEMP/version.md"
-      - name: Rolling release "android-latest"
+      - name: Rolling release "android-latest" (its files are replaced, never the release)
         run: |
-          gh release delete android-latest --cleanup-tag --yes 2>/dev/null || true
-          gh release create android-latest Fond-*.apk --prerelease --latest=false --target "$GITHUB_SHA" \
-            --title "Fond for Android · latest build ($VERSION, build ${{ github.run_number }})" --notes-file "$RUNNER_TEMP/latest.md"
+          new="$(ls Fond-*.apk)"
+          if gh release view android-latest > /dev/null 2>&1; then
+            gh release upload android-latest "$new" --clobber
+            gh release view android-latest --json assets --jq '.assets[].name' | while read -r old; do
+              [ "$old" = "$new" ] || gh release delete-asset android-latest "$old" --yes
+            done
+            gh release edit android-latest --title "Fond for Android · testing build ($VERSION, build ${{ github.run_number }})" --notes-file "$RUNNER_TEMP/latest.md"
+          else
+            gh release create android-latest "$new" --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Fond for Android · testing build ($VERSION, build ${{ github.run_number }})" --notes-file "$RUNNER_TEMP/latest.md"
+          fi
       - name: Versioned release
         if: needs.build.outputs.versioned == 'true'
         run: |

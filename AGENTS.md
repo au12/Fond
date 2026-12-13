@@ -5,9 +5,11 @@ Fond is a self-hosted recipe keeper: a Go server with SQLite (`cmd/`, `internal/
 ## Releases
 
 - **Server and web:** change `VERSION` (with the changelog entry) in one commit on `main`; `docker.yml` publishes the image, the tag and the release. Every push to `main` publishes `:latest`.
-- **Android:** `android/VERSION` and `android/CHANGELOG.md`. Every push touching the app or the shared core publishes the rolling `android-latest` prerelease (the app updates itself from it); a new version also makes `android-v<version>`.
-- **iPhone:** `apple/VERSION` and `apple/CHANGELOG.md` (keep `MARKETING_VERSION` in `apple/project.yml` the same). Every push touching the app or the shared core goes to TestFlight (once the Apple secrets exist) and to `ios-latest`; a new version also makes `ios-v<version>`.
+- **Apps release only on a version bump.** Every push touching an app or the files its core is built from tests and builds it and puts it on the rolling prerelease `android-latest` / `ios-latest`, for trying changes. Those releases are kept and their files replaced in place, never deleted.
+- **Android:** `android/VERSION` and `android/CHANGELOG.md`. A new version makes `android-v<version>`; the in-app updater offers only these.
+- **iPhone:** `apple/VERSION` and `apple/CHANGELOG.md` (keep `MARKETING_VERSION` in `apple/project.yml` the same). A new version makes `ios-v<version>` and goes to TestFlight (once the Apple secrets exist); a run started by hand also uploads. A failed upload warns and doesn't block the release.
 - App releases are always `--latest=false`, so the server's release stays "Latest" on GitHub.
+- **Path filters are exact.** The app workflows list each `web/` file the core bundles; `mobile/core/test/paths.test.mjs` fails when a new import isn't listed, so add it to both `android.yml` and `ios.yml`.
 - `docker.yml` ignores pushes that only touch `android/`, `apple/` or `mobile/`.
 
 ## Phone apps: settled decisions

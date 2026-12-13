@@ -4,13 +4,13 @@ A native app (Kotlin, Jetpack Compose) for your Fond server. Package `com.au12.f
 
 ## Install
 
-Download the APK from the [android-latest](https://github.com/au12/Fond/releases/tag/android-latest) release and open it (Android asks once to allow installs from your browser). After that, the app checks that release once a day and shows an update button in Settings (and a small icon in the library) when there's a newer build.
+Download the APK from the newest [android-v… release](https://github.com/au12/Fond/releases?q=android-v&expanded=true) and open it (Android asks once to allow installs from your browser). After that, the app checks for a newer released version once a day and shows an update button in Settings (and a small icon in the library) when there is one. The rolling [android-latest](https://github.com/au12/Fond/releases/tag/android-latest) prerelease has the newest build from `main`, for trying changes before they're released; the app never offers it.
 
 ## Releases
 
-- Every push to `main` that touches `android/`, `mobile/` or the web app's recipe code (`web/src/lib`, `web/src/data`) runs `.github/workflows/android.yml`: the shared core's tests, the app's unit tests, a signed release APK, and the rolling prerelease `android-latest` with that APK (`Fond-<version>-b<build>.apk`).
+- Every push to `main` that touches `android/`, `mobile/` or the web app's recipe code (`web/src/lib`, `web/src/data`) runs `.github/workflows/android.yml`: the shared core's tests, the app's unit tests, a signed release APK, and the rolling prerelease `android-latest` with that APK (`Fond-<version>-b<build>.apk`; the release stays and its file is replaced). A new number in `android/VERSION` makes the release `android-v<version>`, which is what the app offers as an update. The exact list of web files the core is built from is in the workflow's path filter, and `mobile/core/test/paths.test.mjs` fails if an import is added without it.
 - Changing the number in `android/VERSION` (with its section at the top of `CHANGELOG.md`) also makes a permanent release, `android-v<version>`, with those notes.
-- The version code is `(major·10000 + minor·100 + patch)·1000 + build`, the build being the workflow's run number, so every build CI publishes updates the one before.
+- The version code is `(major·10000 + minor·100 + patch)·1000 + build`, the build being the workflow's run number, so each build installs over the one before.
 - In parallel, a job starts a server with the demo recipes, runs a tour through every screen on an emulator (`app/src/androidTest/.../TourTest.kt`), takes screenshots, and then a few thousand random taps; crashes or hangs fail it. The screenshots go to the `screenshots-android` branch, which the README uses.
 
 ## Signing

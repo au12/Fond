@@ -43,12 +43,15 @@ if [ -n "${APPLE_TEAM_ID:-}" ] && [ -n "${APPLE_API_KEY_ID:-}" ] && [ -n "${APPL
 </dict>
 </plist>
 PLIST
+  # A failed upload warns and doesn't block the release; a run started by hand uploads again.
   # shellcheck disable=SC2086
-  xcodebuild archive -project Fond.xcodeproj -scheme Fond -destination generic/platform=iOS \
-    -archivePath "$tmp/Fond-signed.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic $auth $common -quiet
-  # shellcheck disable=SC2086
-  xcodebuild -exportArchive -archivePath "$tmp/Fond-signed.xcarchive" -exportOptionsPlist "$tmp/export.plist" -exportPath "$tmp/export" $auth
-  signed=true
+  if xcodebuild archive -project Fond.xcodeproj -scheme Fond -destination generic/platform=iOS \
+       -archivePath "$tmp/Fond-signed.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic $auth $common -quiet \
+     && xcodebuild -exportArchive -archivePath "$tmp/Fond-signed.xcarchive" -exportOptionsPlist "$tmp/export.plist" -exportPath "$tmp/export" $auth; then
+    signed=true
+  else
+    echo "::warning::The TestFlight upload failed. Is an iPhone or iPad registered with the team, and does the App Store Connect record exist? Start the workflow by hand to try again."
+  fi
 fi
 [ -n "${GITHUB_OUTPUT:-}" ] && echo "signed=$signed" >> "$GITHUB_OUTPUT"
 exit 0
