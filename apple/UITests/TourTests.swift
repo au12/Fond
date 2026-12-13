@@ -45,8 +45,8 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ingredients"].waitForExistence(timeout: 20))
         sleep(2)
         shot("2-recipe")
-        app.staticTexts["Metric"].firstMatch.tap()
-        app.buttons["Weigh"].firstMatch.tap()
+        element("Metric").tap()
+        element("Weigh").tap()
         sleep(1)
         app.swipeUp()
         sleep(1)
@@ -54,14 +54,14 @@ final class TourTests: XCTestCase {
 
         app.swipeDown()
         app.swipeDown()
-        app.buttons["Start cooking"].firstMatch.tap()
+        element("Start cooking").tap()
         XCTAssertTrue(app.staticTexts["You’ll need"].waitForExistence(timeout: 10))
         shot("4-cook-ready")
-        app.buttons["Start"].firstMatch.tap()
+        element("Start").tap()
         XCTAssertTrue(app.staticTexts["Step 1"].waitForExistence(timeout: 10))
         sleep(1)
         shot("5-cook-step")
-        app.buttons["Close"].firstMatch.tap()
+        element("Close").tap()
         sleep(1)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
@@ -77,9 +77,16 @@ final class TourTests: XCTestCase {
         sleep(4)
         shot("8-cookbooks")
         app.tabBars.buttons["Recipes"].tap()
-        app.buttons["Settings"].firstMatch.tap()
+        element("Settings").tap()
         XCTAssertTrue(app.staticTexts["MEASUREMENTS"].waitForExistence(timeout: 10))
         shot("9-settings")
+    }
+
+    /// Any element with this label or identifier: a SwiftUI control can show up as a button, a text or other.
+    private func element(_ label: String) -> XCUIElement {
+        let e = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label)).firstMatch
+        XCTAssertTrue(e.waitForExistence(timeout: 10), "No \(label) on screen")
+        return e
     }
 
     private func shot(_ name: String) {
