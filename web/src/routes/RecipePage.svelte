@@ -15,12 +15,13 @@
   import { bakers, ofFlour, percentText, roleLabel, sectionsOf, type Role } from '../lib/formula';
   import { formatNumber, parseIngredient, show, withWeight, type Fix, type System } from '../lib/ingredients';
   import { saltFor } from '../lib/salt';
+  import { applySwaps, describe as swapNote, swapOptions } from '../lib/swaps';
   import { app, go, loadCookbooks, loadRecipes, oops, prefs, recipePath, savePrefs, timeAgo, toast } from '../lib/state.svelte';
   import { clock, minutesLabel, tokenize } from '../lib/steps';
   import { left, startTimer, timerFor, toggleTimer } from '../lib/timers.svelte';
   import { keepAwake } from '../lib/wake';
   import { dict, ensureFoods, weighOptions } from '../lib/weigh.svelte';
-  import { ArrowLeft, BookPlus, CalendarPlus, Check, ChefHat, ChevronRight, CircleHelp, Ellipsis, ExternalLink, Heart, History, ListPlus, Minus, Pencil, Percent, Plus, Printer, RotateCcw, Scale, Share, Star, Timer, Trash, Wheat, X } from '../lib/icons';
+  import { ArrowLeft, Ban, BookPlus, CalendarPlus, Check, ChefHat, ChevronRight, CircleHelp, Ellipsis, ExternalLink, Heart, History, ListPlus, Minus, Pencil, Percent, Plus, Printer, RotateCcw, Scale, Share, Star, Swap, Timer, Trash, Wheat, X } from '../lib/icons';
   import type { Extra, Recipe } from '../lib/types';
 
   let { id }: { id: number } = $props();
@@ -41,6 +42,7 @@
   let booksOpen = $state(false);
   let planning = $state(false);
   let shopOpen = $state(false);
+  let swapOpen = $state(false);
   let shopPick = $state<boolean[]>([]);
   let heartPop = $state(false);
   let newBook = $state('');
@@ -68,12 +70,19 @@
   // How this recipe is weighed: the reader's flour habit, the recipe's own corrections and its salt.
   const wopts = $derived((dict.rev, weighOptions(r, pf)));
   const opts = $derived({ scale: cook.scale, system, weigh: weighing, fractions: pf.fractions, ...wopts });
-  const parsed = $derived((r?.ingredients ?? []).map((l) => (l.h ? null : parseIngredient(l.text))));
+  // Today's swaps: the ingredients as they read with them, each row ticked under its own key.
+  const swapped = $derived((dict.rev, applySwaps(r?.ingredients ?? [], cook.swaps, wopts)));
+  const rows = $derived(swapped.rows);
+  const offers = $derived((dict.rev, r && dict.ready ? swapOptions(r.ingredients, wopts) : []));
+  const parsed = $derived(rows.map((x) => (x.line.h || x.omit ? null : (x.p ?? parseIngredient(x.line.text)))));
+  const counted = $derived(rows.filter((x) => !x.omit).map((x) => x.line));
+  // Nutrition reads the lines as they are made today.
+  const forNutrition = $derived(r && swapped.active.length ? { ...r, ingredients: counted } : r);
   const items = $derived(parsed.filter((p) => p != null));
   const shown = $derived(parsed.map((p) => (p ? show(p, opts) : null)));
   const bake = $derived(bakers(items, {
     ...wopts, roles: r?.extra?.roles, flourLines: r?.extra?.flour, starter: r?.extra?.starter,
-    sections: sectionsOf(r?.ingredients ?? []), title: r ? `${r.title} ${r.tags.join(' ')}` : '',
+    sections: sectionsOf(counted), title: r ? `${r.title} ${r.tags.join(' ')}` : '',
   }));
   const canBake = $derived(bake.flour > 0 && bake.rows.filter((x) => x.grams != null).length >= 2);
   // What weighing can and cannot do for this recipe, whichever view is showing.
@@ -81,7 +90,7 @@
   const measurable = $derived(byWeight.filter((x) => x?.measurable).length);
   const weighed = $derived(byWeight.filter((x) => x?.weighed).length);
   const salt = $derived((dict.rev, r && dict.ready ? saltFor(r, { flour: wopts.flour, fixes: r.extra?.fixes }) : null));
-  const writable = $derived(items.filter((p) => withWeight(p, wopts) != null).length);
+  const writable = $derived((r?.ingredients ?? []).filter((l) => !l.h && withWeight(parseIngredient(l.text), wopts) != null).length);
   // Fractions of a gram want a finer scale than most kitchens have; say so once.
   const tinyWeights = $derived(weighing && !pf.seen?.smallWeights && byWeight.some((x) => x?.estimated && x.grams != null && x.grams < 2));
   const stepNumbers = $derived.by(() => {
@@ -91,7 +100,7 @@
   const stepTotal = $derived(stepNumbers.filter(Boolean).length);
   const cookHref = $derived(r ? `${recipePath(r)}/cook?u=${system}&w=${weighing ? 1 : 0}` : '');
   const stepsDone = $derived(stepNumbers.filter((n, i) => n && cook.steps[i]).length);
-  const progress = $derived(Object.values(cook.ing).some(Boolean) || stepsDone > 0 || cook.scale !== 1);
+  const progress = $derived(Object.values(cook.ing).some(Boolean) || stepsDone > 0 || cook.scale !== 1 || swapped.active.length > 0);
   const servings = $derived(r && r.servings > 0 ? r.servings * cook.scale : 0);
   const yieldText = $derived.by(() => {
     if (!r?.yield) return '';
@@ -120,6 +129,21 @@
   /** "I need 1,500 g of dough": the formula scaled to a yield. */
   function setTotal(g: number) {
     if (g > 0 && bake.total > 0) setScale(g / bake.total);
+  }
+
+  /** Swaps a line for today, or with null (or the same swap again) puts it back. */
+  function setSwap(line: string, choice: string | null) {
+    const next = { ...cook.swaps };
+    if (choice && next[line] !== choice) next[line] = choice;
+    else delete next[line];
+    cook.swaps = next;
+    saveCook(id);
+    swapOpen = false;
+  }
+  function unswapAll() {
+    cook.swaps = {};
+    saveCook(id);
+    swapOpen = false;
   }
 
   function tickIng(i: number) {
@@ -203,14 +227,14 @@
     }
   }
   function openShop() {
-    shopPick = (r?.ingredients ?? []).map((l, i) => !l.h && !cook.ing[i]);
+    shopPick = rows.map((x) => !x.line.h && !x.omit && !cook.ing[x.key]);
     shopOpen = true;
   }
   async function addToList() {
     if (!r) return;
-    const items = r.ingredients
-      .map((l, i) => ({ l, i }))
-      .filter(({ l, i }) => !l.h && shopPick[i])
+    const items = rows
+      .map((x, i) => ({ x, i }))
+      .filter(({ x, i }) => !x.line.h && !x.omit && shopPick[i])
       .map(({ i }) => {
         const s = show(parsed[i]!, opts);
         return { text: (s.measure + ' ' + s.rest).trim(), recipeId: id, recipeTitle: r!.title };
@@ -270,10 +294,11 @@
     if (!r || writing) return;
     const before = r.version;
     const moved = new Map<string, string>();
-    const ingredients = r.ingredients.map((l, i) => {
-      const next = l.h ? null : withWeight(parsed[i]!, wopts);
-      if (!next) return l;
-      moved.set(parsed[i]!.raw, next);
+    const ingredients = r.ingredients.map((l) => {
+      const p = l.h ? null : parseIngredient(l.text);
+      const next = p ? withWeight(p, wopts) : null;
+      if (!p || !next) return l;
+      moved.set(p.raw, next);
       return { ...l, text: next };
     });
     if (!moved.size) return;
@@ -334,6 +359,7 @@
           <div class="menu" style="right:0;top:46px" transition:slide={{ duration: 140 }}>
             <a href={`${recipePath(r)}/print?weigh=${weighing ? 1 : 0}`}><Printer />Print or save as PDF</a>
             <button onclick={openShop}><ListPlus />Add to shopping list</button>
+            {#if offers.length}<button onclick={() => (swapOpen = true)}><Swap />Swap an ingredient</button>{/if}
             <a href={`${recipePath(r)}/history`}><History />History{r.version > 1 ? ` · version ${r.version}` : ''}</a>
             {#if progress}<button onclick={() => resetCook(id)}><RotateCcw />Clear my progress</button>{/if}
             <button class="danger" onclick={remove}><Trash />Delete recipe</button>
@@ -419,24 +445,44 @@
             <button class="more" onclick={() => (formulaOpen = true)}>Full formula<ChevronRight /></button>
           </div>
         {/if}
+        {#if swapped.active.length}
+          <div class="swapbox" transition:slide={{ duration: 180 }}>
+            <div class="swaphead"><Swap /><b>Swapped for today</b><button onclick={() => (swapOpen = true)}>Change</button></div>
+            {#each swapped.active as a (a.line)}
+              <div class="swapitem"><span>{a.summary}</span><button onclick={() => setSwap(a.line, null)}>Undo</button></div>
+            {/each}
+          </div>
+        {/if}
         <ul>
-          {#each r.ingredients as line, i}
+          {#each rows as x, i (x.key)}
+            {@const line = x.line}
             {#if line.h}
               <li class="group">{line.text}</li>
+            {:else if x.omit}
+              {@const s = show(x.p ?? parseIngredient(line.text), opts)}
+              <li class="omit swapped">
+                <div class="ing">
+                  <span class="box"><Ban /></span>
+                  <span class="body"><span class="txt">{#if s.measure}<b class="num">{s.measure}</b>{' '}{/if}{s.rest}</span><small class="why">{swapNote(x, opts)}</small></span>
+                </div>
+              </li>
             {:else}
               {@const p = parsed[i]!}
               {@const s = shown[i]!}
               {@const row = bake.rows[items.indexOf(p)]}
-              <li class:done={cook.ing[i]}>
-                <button class="ing" onclick={() => tickIng(i)} aria-pressed={!!cook.ing[i]}>
+              <li class:done={cook.ing[x.key]} class:swapped={x.changed}>
+                <button class="ing" onclick={() => tickIng(x.key)} aria-pressed={!!cook.ing[x.key]}>
                   <span class="box"><Check /></span>
-                  <span class="txt">{#if s.measure}<b class="num" class:conv={s.converted} title={s.converted ? (s.estimated && s.basis ? `${s.from} · ${s.basis}` : `Converted from ${s.from}`) : undefined}>{s.estimated && s.approx ? '≈ ' : ''}{s.measure}</b>{' '}{/if}{s.rest}{#if s.also}<span class="also num" title={s.basis}>{s.approx ? '≈ ' : ''}{s.also}</span>{/if}</span>
+                  <span class="body">
+                    <span class="txt">{#if s.measure}<b class="num" class:conv={s.converted} title={s.converted ? (s.estimated && s.basis ? `${s.from} · ${s.basis}` : `Converted from ${s.from}`) : undefined}>{s.estimated && s.approx ? '≈ ' : ''}{s.measure}</b>{' '}{/if}{s.rest}{#if s.also}<span class="also num" title={s.basis}>{s.approx ? '≈ ' : ''}{s.also}</span>{/if}</span>
+                    {#if x.why.length}<small class="why">{swapNote(x, opts)}</small>{/if}
+                  </span>
                 </button>
                 {#if weighing && s.measurable && !s.weighed}
-                  <button class="ask" onclick={() => resolve(line.text)} aria-label="Fond can’t weigh this yet. Tell it how." title="Fond can’t weigh this yet"><CircleHelp /></button>
+                  <button class="ask" onclick={() => resolve(p.raw)} aria-label="Fond can’t weigh this yet. Tell it how." title="Fond can’t weigh this yet"><CircleHelp /></button>
                 {/if}
                 {#if baker && canBake}
-                  {#if row.grams != null && row.role}
+                  {#if row && row.grams != null && row.role}
                     <button class="pct num" class:flour={row.flour} onclick={() => countAs(items.indexOf(p))} title={`Counted as: ${roleLabel(row.role).toLowerCase()}. Tap to change.`}>
                       {#if row.flour}<Wheat />{/if}{percentText(row.percent)}
                     </button>
@@ -448,7 +494,10 @@
             {/if}
           {/each}
         </ul>
-        <button class="btn sm quiet shop" onclick={openShop}><ListPlus />Add to shopping list</button>
+        <div class="listacts">
+          <button class="btn sm quiet" onclick={openShop}><ListPlus />Add to shopping list</button>
+          {#if offers.length}<button class="btn sm quiet" onclick={() => (swapOpen = true)}><Swap />Swap an ingredient</button>{/if}
+        </div>
       </section>
 
       <section class="method" aria-label="Method">
@@ -457,7 +506,8 @@
           {#if stepsDone > 0}<span class="faint small num">{stepsDone} of {stepTotal} done</span>{/if}
           {#if stepTotal > 0}<a class="btn sm quiet stepwise" href={cookHref}><ChefHat />Step by step</a>{/if}
         </div>
-        {#if cook.scale !== 1}<p class="note">Amounts written inside the steps are for the original recipe.</p>{/if}
+        {#if swapped.active.length}<p class="note">Ingredients and amounts written inside the steps are the original recipe’s.</p>
+        {:else if cook.scale !== 1}<p class="note">Amounts written inside the steps are for the original recipe.</p>{/if}
         <ol>
           {#each r.steps as step, i}
             {#if step.h}
@@ -480,7 +530,7 @@
           <section class="notes"><h3>Notes</h3><Rich text={r.notes} /></section>
         {/if}
         {#if pf.nutrition && dict.ready}
-          <NutritionPanel {r} o={wopts} scale={cook.scale} />
+          <NutritionPanel r={forNutrition ?? r} o={wopts} scale={cook.scale} />
         {/if}
 
         <footer class="log">
@@ -540,12 +590,12 @@
         </div>
       {/if}
       <div class="wlist">
-        {#each r.ingredients as line, i}
+        {#each rows as x, i (x.key)}
           {@const w = byWeight[i]}
-          {#if !line.h && w && (w.measurable || w.grams != null || w.match?.skip)}
-            <button class="wrow" onclick={() => resolve(line.text)}>
+          {#if !x.line.h && w && (w.measurable || w.grams != null || w.match?.skip)}
+            <button class="wrow" onclick={() => resolve(parsed[i]!.raw)}>
               <span class="grow">
-                <span>{line.text}</span>
+                <span>{x.line.text}</span>
                 <small>{#if w.match?.skip}Left as written{:else if w.grams == null}No weight yet{:else}{w.basis || 'Weighed as written'}{/if}</small>
               </span>
               {#if w.grams != null}<b class="num">{w.approx ? '≈ ' : ''}{g(w.grams)} g</b>{:else if w.measurable}<b class="q">?</b>{/if}
@@ -572,10 +622,10 @@
   <Sheet bind:open={shopOpen} title="Add to shopping list">
     <div class="stack">
       <div class="books">
-        {#each r.ingredients as line, i}
-          {#if line.h}
-            <div class="label" style:padding="8px 4px 2px">{line.text}</div>
-          {:else}
+        {#each rows as x, i (x.key)}
+          {#if x.line.h}
+            <div class="label" style:padding="8px 4px 2px">{x.line.text}</div>
+          {:else if !x.omit}
             {@const s = show(parsed[i]!, opts)}
             <button class="bookrow" onclick={() => (shopPick[i] = !shopPick[i])} aria-pressed={shopPick[i]}>
               <span class="box" class:checked={shopPick[i]}><Check /></span>
@@ -585,6 +635,26 @@
         {/each}
       </div>
       <button class="btn primary" disabled={!shopPick.some(Boolean)} onclick={addToList}>Add {shopPick.filter(Boolean).length} to list</button>
+    </div>
+  </Sheet>
+
+  <Sheet bind:open={swapOpen} title="Swap an ingredient">
+    <div class="stack">
+      <p class="muted">Out of something? Swap it for today and Fond works out what else changes. The recipe itself stays as written.</p>
+      <div class="offers">
+        {#each offers as offer (offer.index)}
+          <div class="offer">
+            <span class="from">{offer.line}</span>
+            <div class="opts">
+              {#each offer.options as o (o.id)}
+                {@const on = cook.swaps[offer.line] === o.id}
+                <button class="chip tog" class:on onclick={() => setSwap(offer.line, o.id)} aria-pressed={on}>{#if on}<Check />{/if}{o.label}</button>
+              {/each}
+            </div>
+          </div>
+        {/each}
+      </div>
+      {#if swapped.active.length}<button class="btn" onclick={unswapAll}><RotateCcw />Put everything back</button>{/if}
     </div>
   </Sheet>
 {:else}
@@ -674,7 +744,30 @@
   .ask { flex: none; display: grid; place-items: center; width: 38px; color: var(--ink-3); transition: color 0.15s, transform 0.2s var(--spring); }
   .ask:hover { color: var(--bay); transform: scale(1.12); }
   .ask :global(svg) { width: 18px; height: 18px; }
-  .shop { margin: 12px 0 0 -8px; color: var(--bay); }
+  .listacts { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 12px 0 0 -8px; }
+  .listacts .btn { color: var(--bay); }
+  .body { display: grid; gap: 3px; min-width: 0; }
+  .why { font-size: 0.8rem; line-height: 1.4; color: var(--ink-2); }
+  .swapped .why { color: color-mix(in srgb, var(--bay) 75%, var(--ink-2)); }
+  .done .why { opacity: 0.6; }
+  .omit .ing { cursor: default; }
+  .omit .box { box-shadow: none; color: var(--ink-3); }
+  .omit .box :global(svg) { width: 17px; height: 17px; stroke-width: 2; }
+  .omit .txt { color: var(--ink-3); text-decoration-color: currentColor; }
+  .swapbox { display: grid; gap: 4px; margin-bottom: 8px; padding: 10px 14px; border-radius: var(--r-m); background: var(--wash); font-size: 0.88rem; }
+  .swaphead { display: flex; align-items: center; gap: 8px; }
+  .swaphead b { flex: 1; }
+  .swaphead :global(svg) { flex: none; width: 16px; height: 16px; color: var(--bay); }
+  .swapbox button { padding: 4px 2px; font-weight: 700; color: var(--bay); }
+  .swapitem { display: flex; align-items: center; gap: 8px; padding-left: 24px; color: var(--ink-2); }
+  .swapitem span { flex: 1; }
+  .offers { display: grid; max-height: 52dvh; overflow: auto; }
+  .offer { display: grid; gap: 8px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .offer:last-child { border-bottom: 0; }
+  .from { font-weight: 600; line-height: 1.35; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opts .chip { height: 40px; padding: 0 14px; }
+  .opts :global(svg) { width: 15px; height: 15px; }
   .version { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 0.84rem; font-weight: 600; color: var(--ink-3); transition: color 0.15s; }
   .version:hover { color: var(--bay); }
   .version span { font-weight: 400; }

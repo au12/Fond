@@ -15,6 +15,7 @@
 - **Edit it like a list, not a form.** Every ingredient and every step is a row you type straight into: Return starts the next one, a section like “For the filling” is one button, and a row drags to a new place by its handle, a whole section at once. Paste a block of text and it becomes rows. On a phone, an edit that gets interrupted is kept and picked up where it stopped.
 - **Weigh instead of scooping.** One tap turns cups and spoons into grams, from a built-in table of about 250 foods drawn from USDA and Australian laboratory data and cross-checked against King Arthur's and America's Test Kitchen's charts. Estimates are marked ≈, anything Fond cannot place is left as written and marked **?**, and one more tap teaches it for every recipe. See [Weighing](#weighing).
 - **Made for cooking, not filing.** Tick off ingredients as you measure them and steps as you finish them. Times in a step become one-tap timers that complete the step when they ring. The screen stays awake while a recipe is open, and your place survives a reload. **Start cooking** turns the recipe into one step at a time in big type, with the ingredients that step uses beside it and its timers front and centre; swipe to move on.
+- **Swap what you're out of.** Using salted butter where a recipe wants unsalted? Swap it for today and the salt line drops by what the butter brings, or goes away entirely; the reverse puts the salt back. Kosher and table salt, instant, active dry and fresh yeast, buttermilk, brown sugar, self-rising flour and fresh or dried herbs swap too. The recipe itself never changes. See [Swapping an ingredient](#swapping-an-ingredient).
 - **Your units.** Show every recipe as written, in metric, or in US measures. When an author gives both (`1 cup (120 g)`), Fond uses the author's number instead of doing arithmetic.
 - **Baker's percentages.** For any recipe with flour, the formula as a bakeshop writes it: every ingredient against total flour, the sugar, fat, salt and hydration, and "make it with 800 g of flour" or "make 1,500 g of dough" scaling. The full formula adds up each group and leaves fillings and frostings out. See [Baker's percentages](#bakers-percentages).
 - **Every version kept.** Change the ingredients or the method and the recipe as it was is kept. The history shows what changed, line by line, and brings any version back.
@@ -188,6 +189,23 @@ Turn on **Baker's %** on any recipe with flour. Every figure follows one convent
 - **Hydration** is the one figure that looks inside an ingredient: it counts the water in eggs, butter, milk and syrups as well as the water poured in. Chips, nuts and fruit folded in are left out.
 - **Balance** gives four figures for a batter or a cookie dough, each as a ratio and a percentage: tougheners to tenderizers (flour, egg whites and milk solids against sugar, fat, yolks and leavening), sugar to fat (with brown to white sugar when a recipe has both), eggs to fat, and liquid to sugar with the eggs counted as liquid. A whole egg is split into white and yolk by weight.
 - **Fillings, frostings, glazes and toppings are left out.** Ingredients under a heading such as "For the frosting", or a line that says it is "for the egg wash", are made on the side and are not part of the formula. When the only flour is under such a heading (a crumble), that part is the formula.
+
+## Swapping an ingredient
+
+Out of something? **Swap an ingredient**, under the ingredients or in the **⋯** menu, lists the lines Fond knows a swap for. Pick one and the ingredients change for today: each changed line says why, and **Swapped for today** above the list undoes a swap with one tap. A swap is kept on the device with your ticks and servings, carries into cook mode, the baker's percentages and nutrition, and is forgotten after a day or with **Clear my progress**. The recipe, its history and everyone else's view stay as written.
+
+| Swap | What changes |
+| --- | --- |
+| Salted butter for unsalted | The butter brings about 1.6% of its weight in salt (USDA: 643 mg of sodium per 100 g), so the salt in the same part of the recipe goes down by that much. If that is all of it, the salt line says to leave it out. Salt to taste asks for a lighter hand; salt for finishing is left alone. |
+| Unsalted butter for salted | The salt the butter would have brought goes back into the recipe's salt, or onto a new line of salt after the butter when there is none. |
+| Kosher salt and table salt | Measured by weight, so it seasons the same: a tablespoon of Diamond Crystal is 1⅜ teaspoons of table salt. |
+| Instant, active dry and fresh yeast | By weight: active dry is 1¼ times the instant, fresh 2½ times. Each says how to use it. |
+| Buttermilk | Milk soured with a tablespoon of lemon juice or vinegar to each cup. |
+| Brown sugar | White sugar with a tablespoon of molasses to each cup (two for dark brown). |
+| Self-rising flour | All-purpose flour with 1½ teaspoons of baking powder and ¼ teaspoon of salt to each cup (King Arthur's ratio). |
+| Fresh and dried herbs | A third as much dried; three times as much fresh. |
+
+Each part of a recipe is treated on its own: salted butter in the filling changes the filling's salt, not the crust's. Amounts follow the servings, units and weights like everything else.
 
 ## Meal plan and shopping list
 

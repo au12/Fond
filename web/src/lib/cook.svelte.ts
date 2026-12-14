@@ -1,10 +1,12 @@
-// What you've ticked off while cooking. Kept per recipe in localStorage so a
+// What you've ticked off while cooking, and anything swapped for today. Kept per recipe in localStorage so a
 // reload or a screen lock never loses your place; forgotten after a day.
 
 export interface CookState {
   ing: Record<number, boolean>;
   steps: Record<number, boolean>;
   scale: number;
+  /** Ingredients swapped for today: the line as written → the swap. See ./swaps. */
+  swaps: Record<string, string>;
   at: number;
 }
 
@@ -21,7 +23,7 @@ export function cookState(id: number): CookState {
     saved = null;
   }
   const fresh = saved && Date.now() - saved.at < 24 * 3600 * 1000;
-  const state = $state<CookState>(fresh ? saved! : { ing: {}, steps: {}, scale: 1, at: Date.now() });
+  const state = $state<CookState>(fresh ? { ...saved!, swaps: saved!.swaps ?? {} } : { ing: {}, steps: {}, scale: 1, swaps: {}, at: Date.now() });
   cache.set(id, state);
   return state;
 }
@@ -42,5 +44,6 @@ export function resetCook(id: number) {
   s.ing = {};
   s.steps = {};
   s.scale = 1;
+  s.swaps = {};
   saveCook(id);
 }

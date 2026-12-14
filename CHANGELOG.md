@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Swap an ingredient for today.** Out of unsalted butter? Swap in salted butter and Fond takes the salt it brings out of the recipe's salt (about 1.6% of the butter's weight), or says to leave the salt out when the butter brings as much. Unsalted butter in place of salted puts that salt back, on the salt line or a new one. Kosher and table salt, instant, active dry and fresh yeast, buttermilk (milk and lemon juice), brown sugar (white sugar and molasses), self-rising flour (all-purpose flour, baking powder and salt), and fresh or dried herbs swap as well. Under the ingredients, or in the ⋯ menu.
+  - Each changed line says why, at the servings on screen; **Swapped for today** above the list undoes a swap in one tap.
+  - The recipe never changes. A swap is kept on the device for a day with your ticks and servings, carries into cook mode, baker's percentages and nutrition, and goes with **Clear my progress**.
+  - Salt is rebalanced in the part of the recipe the butter is in; finishing salt is left alone, and salt to taste asks for a lighter hand.
+  - Web app for now; the phone apps show the recipe as written.
+
 ## v3.4.0 — 2026-12-13
 
 Fond now has phone apps, for iPhone and iPad and for Android, attached to this release. The server learns one thing so they can sign in.

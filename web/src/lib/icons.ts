@@ -3,6 +3,7 @@ export { default as ArrowLeft } from '@lucide/svelte/icons/arrow-left';
 export { default as ArrowUpDown } from '@lucide/svelte/icons/arrow-up-down';
 export { default as ArrowUp } from '@lucide/svelte/icons/arrow-up';
 export { default as Ban } from '@lucide/svelte/icons/ban';
+export { default as Swap } from '@lucide/svelte/icons/arrow-left-right';
 export { default as Bell } from '@lucide/svelte/icons/bell-ring';
 export { default as BookOpen } from '@lucide/svelte/icons/book-open';
 export { default as BookPlus } from '@lucide/svelte/icons/book-plus';

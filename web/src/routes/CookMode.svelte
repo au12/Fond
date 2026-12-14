@@ -7,11 +7,12 @@
   import { formatNumber, parseIngredient, show, type System } from '../lib/ingredients';
   import { app, go, loadRecipes, oops, prefs, recipePath, toast } from '../lib/state.svelte';
   import { ingredientsByStep } from '../lib/stepIngredients';
+  import { applySwaps, describe as swapNote } from '../lib/swaps';
   import { clock, tokenize, type Token } from '../lib/steps';
   import { addMinute, left, removeTimer, silence, startTimer, timerFor, timers, toggleTimer, type Timer as T } from '../lib/timers.svelte';
   import { keepAwake } from '../lib/wake';
   import { dict, ensureFoods, weighOptions } from '../lib/weigh.svelte';
-  import { ArrowLeft, ArrowRight, Check, ChefHat, Pause, Play, Plus, Timer, X } from '../lib/icons';
+  import { ArrowLeft, ArrowRight, Ban, Check, ChefHat, Pause, Play, Plus, Timer, X } from '../lib/icons';
   import type { Recipe } from '../lib/types';
 
   let { id }: { id: number } = $props();
@@ -62,8 +63,12 @@
 
   const wopts = $derived((dict.rev, weighOptions(r, pf)));
   const opts = $derived({ scale: cook.scale, system, weigh: weighing, fractions: pf.fractions, ...wopts });
-  const shown = $derived((r?.ingredients ?? []).map((l) => (l.h || !l.text.trim() ? null : show(parseIngredient(l.text), opts))));
-  const uses = $derived((dict.rev, r ? ingredientsByStep(r.ingredients, r.steps, wopts) : []));
+  // The ingredients with today's swaps; a step that names an ingredient gets everything swapped in for it.
+  const swapped = $derived((dict.rev, applySwaps(r?.ingredients ?? [], cook.swaps, wopts)));
+  const rows = $derived(swapped.rows);
+  const shown = $derived(rows.map((x) => (x.line.h || !x.line.text.trim() ? null : show(x.p ?? parseIngredient(x.line.text), opts))));
+  const named = $derived((dict.rev, r ? ingredientsByStep(r.ingredients, r.steps, wopts) : []));
+  const uses = $derived(named.map((list) => rows.flatMap((x, k) => (list.includes(Math.floor(x.key)) ? [k] : []))));
   const tempMode = $derived(pf.temp === 'original' && system !== 'original' ? (system === 'metric' ? 'C' : 'F') : pf.temp);
   const clean = (s: string) => s.replace(/\*\*|__/g, '');
   const tokens = $derived((r?.steps ?? []).map((s) => (s.h ? [] : tokenize(clean(s.text), tempMode))));
@@ -186,6 +191,21 @@
 
 <svelte:window onkeydown={key} />
 
+{#snippet ing(i: number)}
+  {@const x = rows[i]}
+  {#if x.omit}
+    <div class="ing gone">
+      <span class="box"><Ban /></span>
+      <span>{#if amount(i)}<b class="num">{amount(i)}</b>{' '}{/if}{shown[i]?.rest ?? x.line.text}<small class="why">{swapNote(x, opts)}</small></span>
+    </div>
+  {:else}
+    <button class="ing" class:done={cook.ing[x.key]} onclick={() => tickIng(x.key)} aria-pressed={!!cook.ing[x.key]}>
+      <span class="box"><Check /></span>
+      <span>{#if amount(i)}<b class="num">{amount(i)}</b>{' '}{/if}{shown[i]?.rest ?? x.line.text}{#if x.why.length}<small class="why">{swapNote(x, opts)}</small>{/if}</span>
+    </button>
+  {/if}
+{/snippet}
+
 <div class="cook">
   {#if missing}
     <div class="center"><h2>This recipe isn’t here</h2><a class="btn primary" href="/">Back to recipes</a></div>
@@ -241,17 +261,13 @@
                   {#if total}{servings || cook.scale !== 1 ? ' · ' : ''}{total} {total === 1 ? 'step' : 'steps'}{/if}
                 </p>
                 {#if cook.scale !== 1}<p class="note">Ingredient amounts are scaled. Amounts written inside the steps are for the original recipe.</p>{/if}
+                {#if swapped.active.length}<p class="note">Swapped for today: {swapped.active.map((a) => a.summary).join(' · ')}.</p>{/if}
                 <ul class="all">
-                  {#each r.ingredients as line, i}
-                    {#if line.h}
-                      <li class="group">{line.text}</li>
+                  {#each rows as x, i (x.key)}
+                    {#if x.line.h}
+                      <li class="group">{x.line.text}</li>
                     {:else if shown[i]}
-                      <li>
-                        <button class="ing" class:done={cook.ing[i]} onclick={() => tickIng(i)} aria-pressed={!!cook.ing[i]}>
-                          <span class="box"><Check /></span>
-                          <span>{#if amount(i)}<b class="num">{amount(i)}</b>{' '}{/if}{shown[i]!.rest}</span>
-                        </button>
-                      </li>
+                      <li>{@render ing(i)}</li>
                     {/if}
                   {/each}
                 </ul>
@@ -290,13 +306,8 @@
                   <aside class="uses" aria-label="Ingredients for this step">
                     <h2>You’ll need</h2>
                     <ul>
-                      {#each used as i}
-                        <li>
-                          <button class="ing" class:done={cook.ing[i]} onclick={() => tickIng(i)} aria-pressed={!!cook.ing[i]}>
-                            <span class="box"><Check /></span>
-                            <span>{#if amount(i)}<b class="num">{amount(i)}</b>{' '}{/if}{shown[i]?.rest ?? r.ingredients[i].text}</span>
-                          </button>
-                        </li>
+                      {#each used as i (rows[i].key)}
+                        <li>{@render ing(i)}</li>
                       {/each}
                     </ul>
                   </aside>
@@ -369,6 +380,9 @@
 
   .ing { display: flex; gap: 14px; align-items: flex-start; width: 100%; text-align: left; padding: 11px 2px; font-size: clamp(1.1rem, 2.6vw, 1.35rem); line-height: 1.4; border-bottom: 1px solid var(--line); }
   .ing b { font-weight: 700; }
+  .ing .why { display: block; margin-top: 3px; font-size: 0.62em; line-height: 1.4; color: color-mix(in srgb, var(--bay) 75%, var(--ink-2)); text-decoration: none; }
+  .ing.gone > span:last-child { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .ing.gone .box { box-shadow: none; color: var(--ink-3); }
   .box { flex: none; width: 26px; height: 26px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--line-2); color: transparent; transition: background 0.2s, transform 0.25s var(--spring); }
   .box :global(svg) { width: 15px; height: 15px; stroke-width: 3; }
   .ing.done .box { background: var(--bay); color: var(--on-bay); box-shadow: none; }

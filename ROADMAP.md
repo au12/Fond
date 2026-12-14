@@ -17,6 +17,7 @@ What Fond has, what might come next, and what was decided against for now (with 
 
 - The web-only screens in the apps: teaching Fond an ingredient it can't weigh, choosing how a line counts in the baker's formula, the full formula sheet, printing.
 - Sharing a photo to the apps to import a recipe from it.
+- Swapping an ingredient for today in the apps (the web app has it; the maths is in `web/src/lib/swaps.ts`, free of browser code so the core can bundle it).
 
 ## Deferred
 
