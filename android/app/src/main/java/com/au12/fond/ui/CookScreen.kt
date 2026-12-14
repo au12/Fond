@@ -85,7 +85,7 @@ fun CookScreen(id: Long, system: String, weigh: Boolean) {
     val ask = LocalAskNotifications.current
     KeepAwake(true)
     LaunchedEffect(id) { runCatching { r = store.recipe(id) } }
-    val v = rememberView(r, cook.scale, system, weigh)
+    val v = rememberView(r, cook.scale, system, weigh, cook.swaps)
     val recipe = r
     if (recipe == null || v == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(color = c.bay) }
@@ -188,7 +188,7 @@ fun CookScreen(id: Long, system: String, weigh: Boolean) {
                                 Spacer(Modifier.height(22.dp))
                                 Label("For this step")
                                 Spacer(Modifier.height(4.dp))
-                                for (i in s.uses) v.ingredients.getOrNull(i)?.let { ing -> IngredientRow(ing, ing.i in cook.ing, false, false) { tickIng(ing.i) } }
+                                for (i in s.uses) v.ingredients.firstOrNull { it.i == i }?.let { ing -> IngredientRow(ing, ing.i in cook.ing, false, false) { tickIng(ing.i) } }
                             }
                         }
                         CookCard.Done -> {

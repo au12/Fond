@@ -7,12 +7,13 @@ struct ViewKey: Equatable {
     var system: String
     var weigh: Bool
     var prefs: Prefs
+    var swaps: [String: String] = [:]
 }
 
 extension Store {
     func view(_ k: ViewKey) async -> RecipeView? {
         guard let r = k.recipe else { return nil }
-        let input: JSON = ["recipe": r.json, "prefs": k.prefs.core, "scale": JSON(k.scale), "system": JSON(k.system), "weigh": JSON(k.weigh)]
+        let input: JSON = ["recipe": r.json, "prefs": k.prefs.core, "scale": JSON(k.scale), "system": JSON(k.system), "weigh": JSON(k.weigh), "swaps": .object(k.swaps.mapValues { JSON($0) })]
         do { return try await core.typed("recipe", input, as: RecipeView.self) } catch { oops(error); return nil }
     }
 }
@@ -62,7 +63,7 @@ struct RecipeScreen: View {
     @State private var confirmDelete = false
     @State private var tick = 0
 
-    private var key: ViewKey { ViewKey(recipe: recipe, scale: cook.scale, system: system, weigh: weigh, prefs: store.prefs) }
+    private var key: ViewKey { ViewKey(recipe: recipe, scale: cook.scale, system: system, weigh: weigh, prefs: store.prefs, swaps: cook.swaps) }
     private var stepsDone: Int { view?.steps.filter { !$0.h && $0.n > 0 && cook.steps.contains($0.i) }.count ?? 0 }
 
     var body: some View {
@@ -229,11 +230,18 @@ struct RecipeScreen: View {
                 }
                 .padding(12).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(P.butterSoft)).padding(.top, 8)
             }
+            if !v.swapped.isEmpty { swappedBox(v) }
             if showBaker, let b = v.baker { BakerBox(b: b, onFlour: { g in if b.flourBase > 0 { setScale(g / b.flourBase) } }, onTotal: { g in if b.totalBase > 0 { setScale(g / b.totalBase) } }, onStarter: { s in update(r.withExtra(["starter": JSON(s)])) }) }
             ForEach(v.ingredients) { ing in
                 IngredientRow(ing: ing, done: cook.ing.contains(ing.i), baker: showBaker, weigh: weigh) { toggleIng(ing.i) }
             }
-            Button { sheet = "shop" } label: { Label("Add to shopping list", systemImage: "text.badge.plus") }.buttonStyle(QuietButtonStyle()).padding(.top, 6).padding(.leading, -10)
+            Flow(spacing: 0, lineSpacing: 0) {
+                Button { sheet = "shop" } label: { Label("Add to shopping list", systemImage: "text.badge.plus") }.buttonStyle(QuietButtonStyle())
+                if !v.swaps.isEmpty {
+                    Button { sheet = "swap" } label: { Label("Swap an ingredient", systemImage: "arrow.left.arrow.right") }.buttonStyle(QuietButtonStyle())
+                }
+            }
+            .padding(.top, 6).padding(.leading, -10)
 
             HStack(alignment: .firstTextBaseline) {
                 Text("Method").font(F.title).foregroundStyle(P.ink)
@@ -244,7 +252,9 @@ struct RecipeScreen: View {
                 }
             }
             .padding(.top, 26)
-            if cook.scale != 1 {
+            if !v.swapped.isEmpty {
+                Text("Ingredients and amounts written inside the steps are the original recipe’s.").font(F.small).foregroundStyle(P.ink2).padding(.top, 2)
+            } else if cook.scale != 1 {
                 Text("Amounts written inside the steps are for the original recipe.").font(F.small).foregroundStyle(P.ink2).padding(.top, 2)
             }
             TimelineView(.periodic(from: .now, by: timers.all.contains { $0.recipeId == id && $0.running } ? 0.5 : 3600)) { ctx in
@@ -276,6 +286,28 @@ struct RecipeScreen: View {
         .padding(.horizontal, 20)
     }
 
+    /// What's swapped for today, each with Undo, and Change to pick again.
+    private func swappedBox(_ v: RecipeView) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.left.arrow.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(P.bay)
+                Text("Swapped for today").font(F.sans(14, .bold)).foregroundStyle(P.ink)
+                Spacer()
+                Button("Change") { sheet = "swap" }.buttonStyle(QuietButtonStyle())
+            }
+            ForEach(v.swapped) { a in
+                HStack {
+                    Text(a.summary).font(F.small).foregroundStyle(P.ink2).padding(.leading, 21)
+                    Spacer()
+                    Button("Undo") { setSwap(a.line, nil) }.buttonStyle(QuietButtonStyle())
+                }
+            }
+        }
+        .padding(.leading, 12).padding(.trailing, 2).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(P.wash))
+        .padding(.top, 10)
+    }
+
     private func weighLine(_ c: Counts) -> Text {
         var t = Text("\(c.weighed) of \(c.measurable)").font(F.sans(14, .bold)).foregroundColor(P.ink) + Text(" by weight").font(F.small).foregroundColor(P.ink2)
         if c.measurable > c.weighed { t = t + Text("  ·  \(c.measurable - c.weighed) to look at").font(F.sans(14, .semibold)).foregroundColor(P.ink) }
@@ -292,9 +324,12 @@ struct RecipeScreen: View {
                 Menu {
                     Button { sheet = "plan" } label: { Label("Plan it", systemImage: "calendar.badge.plus") }
                     Button { sheet = "shop" } label: { Label("Add to shopping list", systemImage: "text.badge.plus") }
+                    if !(view?.swaps.isEmpty ?? true) {
+                        Button { sheet = "swap" } label: { Label("Swap an ingredient", systemImage: "arrow.left.arrow.right") }
+                    }
                     Button { sheet = "books" } label: { Label("Cookbooks", systemImage: "books.vertical") }
                     Button { nav.go(.history(id)) } label: { Label("History · version \(r.version)", systemImage: "clock.arrow.circlepath") }
-                    if !cook.ing.isEmpty || !cook.steps.isEmpty || cook.scale != 1 {
+                    if !cook.ing.isEmpty || !cook.steps.isEmpty || cook.scale != 1 || !cook.swaps.isEmpty {
                         Button { setCook(CookState()) } label: { Label("Clear my progress", systemImage: "arrow.counterclockwise") }
                     }
                     Button { if let u = store.api.url("/r/\(r.id)-\(r.slug)") { openURL(u) } } label: { Label("Open on the web", systemImage: "safari") }
@@ -312,6 +347,7 @@ struct RecipeScreen: View {
             case "plan": PlanSheet(recipeId: r.id, title: r.title, servings: r.servings > 0 ? Int((r.servings * cook.scale).rounded()) : 0)
             case "books": BooksSheet(recipe: r) { recipe = $0 }
             case "share": ShareSheet(recipe: r) { recipe = r.with(["shareToken": JSON($0)]) }
+            case "swap": SwapSheet(offers: v.swaps, anySwapped: !v.swapped.isEmpty) { line, choice in setSwap(line, choice) } onReset: { var s = cook; s.swaps = [:]; setCook(s); sheet = nil }
             default: WeightsSheet(view: v)
             }
         }
@@ -355,6 +391,15 @@ struct RecipeScreen: View {
             let i = ladder.firstIndex { abs($0 - cook.scale) < 0.01 } ?? 2
             setScale(ladder[min(max(i + d, 0), ladder.count - 1)])
         }
+        tick += 1
+    }
+
+    /// Swaps a line for today, or with nil (or the same swap again) puts it back. The recipe never changes.
+    private func setSwap(_ line: String, _ choice: String?) {
+        var s = cook
+        if let choice, s.swaps[line] != choice { s.swaps[line] = choice } else { s.swaps.removeValue(forKey: line) }
+        setCook(s)
+        sheet = nil
         tick += 1
     }
 
@@ -454,13 +499,30 @@ struct IngredientRow: View {
     var body: some View {
         if ing.h {
             Text(ing.text).font(F.section).foregroundStyle(P.ink2).padding(.top, 18).padding(.bottom, 4)
+        } else if ing.omit {
+            // Left out today because of a swap: struck through, with why, and nothing to tick.
+            VStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "nosign").font(.system(size: 17)).foregroundStyle(P.ink3).frame(width: 22, height: 22).padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        line.font(F.body).foregroundStyle(P.ink3).strikethrough(true, color: P.ink3)
+                        Text(ing.why).font(F.small).foregroundStyle(P.bay.opacity(0.85))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                }
+                .padding(.vertical, 11)
+                Hairline()
+            }
         } else if !ing.text.isEmpty {
             VStack(spacing: 0) {
                 Button(action: onTick) {
                     HStack(alignment: .top, spacing: 12) {
                         Tick(on: done).padding(.top, 1)
-                        line.font(F.body).foregroundStyle(done ? P.ink3 : P.ink).strikethrough(done, color: P.ink3)
-                            .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                        VStack(alignment: .leading, spacing: 3) {
+                            line.font(F.body).foregroundStyle(done ? P.ink3 : P.ink).strikethrough(done, color: P.ink3)
+                            if !ing.why.isEmpty { Text(ing.why).font(F.small).foregroundStyle(P.bay.opacity(done ? 0.5 : 0.85)) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
                         if weigh && ing.measurable && !ing.weighed { Text("?").font(F.bodyBold).foregroundStyle(P.tomato) }
                         if baker {
                             HStack(spacing: 3) {

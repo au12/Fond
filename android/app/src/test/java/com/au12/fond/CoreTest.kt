@@ -36,6 +36,23 @@ class CoreTest {
     }
 
     @Test
+    fun swapsSaltedButterAndTakesOutItsSalt() = runBlocking {
+        val cookies = json.parseToJsonElement(
+            """{"id":2,"title":"Cookies","tags":[],"servings":18,"yield":"","prepMin":0,"cookMin":0,"totalMin":0,
+            "ingredients":[{"text":"1 tsp salt"},{"text":"1 cup unsalted butter"},{"text":"1 cup buttermilk"}],
+            "steps":[{"text":"Stir in the buttermilk."}]}""",
+        )
+        val swaps = buildJsonObject { put("1 cup unsalted butter", "salted"); put("1 cup buttermilk", "soured-milk") }
+        val v = core.typed<RecipeView>("recipe", buildJsonObject { put("recipe", cookies); put("prefs", prefs); put("swaps", swaps) })
+        assertEquals(listOf("Salted butter for unsalted", "Milk and lemon juice for buttermilk"), v.swapped.map { it.summary })
+        assertEquals("⅜ tsp", v.ingredients[0].measure)
+        assertTrue(v.ingredients[0].why.startsWith("Was 1 tsp."))
+        assertEquals(listOf(0, 1, 2, 1021), v.ingredients.map { it.i })
+        assertTrue(v.ingredients[3].added)
+        assertEquals(listOf(2, 1021), v.steps[0].uses)
+    }
+
+    @Test
     fun addsUpTheShoppingList() = runBlocking {
         val items = json.parseToJsonElement("""[{"id":1,"text":"1 cup all-purpose flour","checked":false,"recipeId":null,"recipeTitle":"A","group":""},{"id":2,"text":"200 g all-purpose flour","checked":false,"recipeId":null,"recipeTitle":"B","group":""}]""")
         val s = core.typed<ShopView>("shopping", buildJsonObject { put("items", items); put("prefs", prefs) })

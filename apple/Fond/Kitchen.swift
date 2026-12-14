@@ -3,12 +3,16 @@ import Observation
 import UserNotifications
 
 /// What you've ticked off while cooking, per recipe, so a screen lock or a restart never loses your
-/// place. Forgotten after a day, as on the web.
+/// place, and any ingredient swapped for today. Forgotten after a day, as on the web.
 struct CookState: Codable, Equatable {
     var ing: Set<Int> = []
     var steps: Set<Int> = []
     var scale: Double = 1
+    /// The line as written → the swap's id, worked out by the shared core.
+    var swaps: [String: String] = [:]
     var at: Double = Date().timeIntervalSince1970
+
+    enum CodingKeys: String, CodingKey { case ing, steps, scale, swaps, at }
 
     static func load(_ id: Int64) -> CookState {
         guard let data = UserDefaults.standard.data(forKey: "cook-\(id)"), let s = try? JSONDecoder().decode(CookState.self, from: data),
@@ -20,6 +24,18 @@ struct CookState: Codable, Equatable {
         var s = self
         s.at = Date().timeIntervalSince1970
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: "cook-\(id)") }
+    }
+}
+
+extension CookState {
+    /// Progress saved before swaps existed has no "swaps"; it still loads.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ing = try c.decodeIfPresent(Set<Int>.self, forKey: .ing) ?? []
+        steps = try c.decodeIfPresent(Set<Int>.self, forKey: .steps) ?? []
+        scale = try c.decodeIfPresent(Double.self, forKey: .scale) ?? 1
+        swaps = try c.decodeIfPresent([String: String].self, forKey: .swaps) ?? [:]
+        at = try c.decodeIfPresent(Double.self, forKey: .at) ?? Date().timeIntervalSince1970
     }
 }
 

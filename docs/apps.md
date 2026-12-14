@@ -1,6 +1,6 @@
 # Phone apps
 
-Native apps for iPhone and iPad and for Android, for the kitchen: timers that ring with the screen off, cook mode in big type, the shopping list in your pocket, and **Save to Fond** in the share sheet of Safari and Chrome. They sign in to your own server and read every recipe exactly as the web app does: the ingredient maths is the web app's own code, bundled into each app.
+Native apps for iPhone and iPad and for Android, for the kitchen: timers that ring with the screen off, cook mode in big type, a swap for whatever you've run out of, the shopping list in your pocket, and **Save to Fond** in the share sheet of Safari and Chrome. They sign in to your own server and read every recipe exactly as the web app does: the ingredient maths is the web app's own code, bundled into each app.
 
 <p>
 <img src="https://raw.githubusercontent.com/au12/Fond/screenshots-ios/iphone-2-recipe.png" width="24%" alt="A recipe on iPhone">

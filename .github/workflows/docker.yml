@@ -86,6 +86,7 @@ jobs:
               - 'web/src/lib/salt.ts'
               - 'web/src/lib/shopping.ts'
               - 'web/src/lib/stepIngredients.ts'
+              - 'web/src/lib/swaps.ts'
               - 'web/src/lib/steps.ts'
               - 'web/src/lib/weighing.ts'
               - '.github/workflows/docker.yml'

@@ -18,6 +18,7 @@ import { NUTRIENTS, fmt, nutritionOf } from '../../web/src/lib/nutrition';
 import { saltFor } from '../../web/src/lib/salt';
 import { AISLES, combine, type ShopItem } from '../../web/src/lib/shopping';
 import { ingredientsByStep } from '../../web/src/lib/stepIngredients';
+import { applySwaps, describe as swapNote, swapOptions, type Swaps } from '../../web/src/lib/swaps';
 import { clock, minutesLabel, tokenize } from '../../web/src/lib/steps';
 import type { Line, Recipe } from '../../web/src/lib/types';
 import { weighOptionsFor } from '../../web/src/lib/weighing';
@@ -46,7 +47,15 @@ function tempMode(pf: Prefs, system: System): 'original' | 'C' | 'F' {
 const BLANK_ING = {
   i: 0, h: false, text: '', measure: '', rest: '', also: '', converted: false, tip: '', measurable: false, weighed: false,
   grams: null as number | null, gramsText: '', basis: '', shop: '', pct: null as string | null, flour: false, role: null as string | null,
+  /** Today's swaps: left out, added by a swap, changed by one, and why. */
+  omit: false, added: false, changed: false, why: '',
 };
+
+/**
+ * The key a row is ticked under. A recipe's own lines keep their index; a line a swap adds after line n
+ * (the web app's key n.1, n.2) becomes 1000 + 10n + k, so the apps' integer ticks never collide.
+ */
+const tickKey = (key: number) => (Number.isInteger(key) ? key : 1000 + Math.floor(key) * 10 + Math.round((key % 1) * 10));
 
 /** A step token in one shape: text, a timer (seconds) or a temperature (shown, converted). */
 const token = (t: ReturnType<typeof tokenize>[number]) => ({
@@ -62,6 +71,8 @@ interface RecipeIn {
   system?: System;
   /** Whether "Weigh" is switched on; defaults to the reader's setting. */
   weigh?: boolean;
+  /** Ingredients swapped for today: the line as written → the swap's id (see web/src/lib/swaps.ts). */
+  swaps?: Swaps;
 }
 
 /** Everything the recipe page and cook mode show, worked out for one reader at one scale. */
@@ -74,11 +85,15 @@ function recipe(input: RecipeIn) {
   const wopts = weighOptionsFor(r, { flour: pf.flour ?? 'spoon' }, true);
   const opts: DisplayOptions = { scale, system, weigh: weighing, fractions: pf.fractions ?? true, ...wopts };
   const lines: Line[] = r.ingredients ?? [];
-  const parsed = lines.map((l) => (l.h || !l.text.trim() ? null : parseIngredient(l.text)));
+  // The ingredients as they read with today's swaps; everything below works from these rows.
+  const swapped = applySwaps(lines, input.swaps, wopts);
+  const rows = swapped.rows;
+  const parsed = rows.map((x) => (x.line.h || x.omit || !x.line.text.trim() ? null : (x.p ?? parseIngredient(x.line.text))));
+  const counted = rows.filter((x) => !x.omit).map((x) => x.line);
   const items = parsed.filter((p) => p != null);
   const bake = bakers(items, {
     ...wopts, roles: r.extra?.roles, flourLines: r.extra?.flour, starter: r.extra?.starter,
-    sections: sectionsOf(lines), title: `${r.title} ${(r.tags ?? []).join(' ')}`,
+    sections: sectionsOf(counted), title: `${r.title} ${(r.tags ?? []).join(' ')}`,
   });
   const canBake = bake.flour > 0 && bake.rows.filter((x) => x.grams != null).length >= 2;
   const salt = saltFor(r, { flour: wopts.flour, fixes: r.extra?.fixes });
@@ -87,15 +102,22 @@ function recipe(input: RecipeIn) {
   let weighed = 0;
   let writable = 0;
   let tiny = false;
-  const ingredients = lines.map((l, i) => {
-    const p = parsed[i];
+  for (const l of lines) if (!l.h && l.text.trim() && withWeight(parseIngredient(l.text), wopts) != null) writable++;
+  const ingredients = rows.map((x, k) => {
+    const l = x.line;
+    const i = tickKey(x.key);
+    const p = parsed[k];
+    const swap = { omit: !!x.omit, added: !!x.added, changed: !!x.changed, why: x.why.length ? swapNote(x, opts) : '' };
+    if (x.omit) {
+      const s = show(x.p ?? parseIngredient(l.text), opts);
+      return { ...BLANK_ING, ...swap, i, text: l.text, measure: s.measure, rest: s.rest };
+    }
     // Every line has the same shape, so the apps can decode it without optionals.
     if (!p) return { ...BLANK_ING, i, h: !!l.h, text: l.text };
     const s = show(p, opts);
     const w = show(p, { ...opts, system: 'metric', weigh: true });
     if (w.measurable) measurable++;
     if (w.weighed) weighed++;
-    if (withWeight(p, wopts) != null) writable++;
     if (w.estimated && w.grams != null && w.grams < 2) tiny = true;
     const row = bake.rows[items.indexOf(p)];
     const tip = s.converted ? (s.estimated && s.basis ? `${s.from} · ${s.basis}` : `Converted from ${s.from}`) : '';
@@ -117,11 +139,14 @@ function recipe(input: RecipeIn) {
       pct: canBake && row && row.grams != null && row.role ? percentText(row.percent) : null,
       flour: !!row?.flour,
       role: row?.role ? roleLabel(row.role) : null,
+      ...swap,
     };
   });
 
   const temp = tempMode(pf, system);
-  const uses = ingredientsByStep(lines, r.steps ?? [], wopts);
+  // A step that names an ingredient uses everything swapped in for it too.
+  const named = ingredientsByStep(lines, r.steps ?? [], wopts);
+  const uses = named.map((list) => rows.filter((x) => list.includes(Math.floor(x.key))).map((x) => tickKey(x.key)));
   let n = 0;
   let section = '';
   const steps = (r.steps ?? []).map((s, i) => {
@@ -166,7 +191,7 @@ function recipe(input: RecipeIn) {
 
   let nutrition = null;
   if (pf.nutrition !== false) {
-    const nu = nutritionOf(r, wopts);
+    const nu = nutritionOf(swapped.active.length ? { ...r, ingredients: counted } : r, wopts);
     if (nu.counted > 0 && nu.coverage >= 0.5) {
       const row = (v: number[]) => NUTRIENTS.map((x, k) => ({ key: x.key, label: x.label, unit: x.unit, value: fmt(v[k], x.key) }));
       nutrition = {
@@ -189,6 +214,9 @@ function recipe(input: RecipeIn) {
     servingsText: servings ? `${formatNumber(servings, true)} ${servings === 1 ? 'serving' : 'servings'}` : `${formatNumber(scale, true)}× recipe`,
     scaleText: formatNumber(scale, true),
     yieldText, facts, baker, nutrition,
+    /** The swaps on offer, line by line, and the ones in force. */
+    swaps: swapOptions(lines, wopts).map((o) => ({ line: o.line, options: o.options.map((x) => ({ ...x, on: input.swaps?.[o.line] === x.id })) })),
+    swapped: swapped.active,
     salt: salt ? { brand: r.extra?.salt ?? salt.brand ?? null, set: !!r.extra?.salt, facts: salt.facts ?? '', verdict: salt.verdict ?? '' } : null,
   };
 }

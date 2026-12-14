@@ -272,6 +272,11 @@ struct IngView: Codable, Hashable, Identifiable {
     var pct: String?
     var flour: Bool
     var role: String?
+    /// Today's swaps: a line to leave out, a line a swap added, a line a swap changed, and why.
+    var omit: Bool
+    var added: Bool
+    var changed: Bool
+    var why: String
     var id: Int { i }
 }
 
@@ -334,6 +339,28 @@ struct RecipeView: Codable, Hashable {
     var facts: [[String]]
     var baker: BakerView?
     var nutrition: NutritionView?
+    /// The swaps on offer, line by line, and the ones in force today.
+    var swaps: [SwapOffer]
+    var swapped: [SwapActive]
+}
+
+struct SwapOption: Codable, Hashable, Identifiable {
+    var id: String
+    var label: String
+    var summary: String
+    var on: Bool
+}
+
+struct SwapOffer: Codable, Hashable, Identifiable {
+    var line: String
+    var options: [SwapOption]
+    var id: String { line }
+}
+
+struct SwapActive: Codable, Hashable, Identifiable {
+    var line: String
+    var summary: String
+    var id: String { line }
 }
 
 struct ShopLine: Codable, Hashable, Identifiable {

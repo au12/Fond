@@ -89,3 +89,40 @@ test('hands over the food glyph rules and reports errors as JSON', () => {
   assert.ok(call('nope', {}).error);
   assert.ok(JSON.parse(ctx.FondCore.call('recipe', '{not json')).error);
 });
+
+const cookies = {
+  id: 2, title: 'Chocolate chip cookies', tags: ['cookies'], servings: 18, yield: '18 cookies', prepMin: 0, cookMin: 0, totalMin: 0,
+  sourceUrl: '', extra: null,
+  ingredients: [
+    { text: '2 1/4 cups all-purpose flour' },
+    { text: '1 tsp salt' },
+    { text: '1 cup unsalted butter, softened' },
+    { text: '1 cup buttermilk' },
+  ],
+  steps: [{ text: 'Cream the butter and sugar.' }, { text: 'Stir in the buttermilk.' }],
+};
+
+test('offers swaps and works out what else changes', () => {
+  const plain = call('recipe', { recipe: cookies, prefs });
+  assert.deepEqual(plain.swaps.map((o) => o.line), ['1 tsp salt', '1 cup unsalted butter, softened', '1 cup buttermilk']);
+  assert.equal(plain.swapped.length, 0);
+  assert.equal(plain.ingredients.every((x) => !x.changed && x.why === ''), true);
+
+  const v = call('recipe', { recipe: cookies, prefs, swaps: { '1 cup unsalted butter, softened': 'salted', '1 cup buttermilk': 'soured-milk' } });
+  assert.deepEqual(v.swapped.map((a) => a.summary), ['Salted butter for unsalted', 'Milk and lemon juice for buttermilk']);
+  assert.equal(v.swaps[1].options[0].on, true);
+  assert.equal(v.ingredients[1].measure, '⅜ tsp');
+  assert.match(v.ingredients[1].why, /^Was 1 tsp\. The salted butter brings about 3\.6 g of salt\.$/);
+  assert.equal(v.ingredients[2].rest, 'salted butter, softened');
+  // The lemon juice is a line of its own, ticked under a key that can't collide with the recipe's lines.
+  assert.deepEqual(v.ingredients.map((x) => x.i), [0, 1, 2, 3, 1031]);
+  assert.equal(v.ingredients[4].added, true);
+  assert.deepEqual(v.steps[1].uses, [3, 1031]);
+});
+
+test('leaves the salt out when salted butter brings it all', () => {
+  const r = { ...cookies, ingredients: [{ text: '1/4 tsp salt' }, { text: '1 cup unsalted butter, softened' }] };
+  const v = call('recipe', { recipe: r, prefs, swaps: { '1 cup unsalted butter, softened': 'salted' } });
+  assert.equal(v.ingredients[0].omit, true);
+  assert.match(v.ingredients[0].why, /^Leave it out/);
+});

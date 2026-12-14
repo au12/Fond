@@ -178,6 +178,8 @@ data class IngView(
     val converted: Boolean = false, val tip: String = "", val measurable: Boolean = false, val weighed: Boolean = false,
     val grams: Double? = null, val gramsText: String = "", val basis: String = "", val shop: String = "", val pct: String? = null,
     val flour: Boolean = false, val role: String? = null,
+    /** Today's swaps: a line to leave out, a line a swap added, a line a swap changed, and why. */
+    val omit: Boolean = false, val added: Boolean = false, val changed: Boolean = false, val why: String = "",
 )
 
 @Serializable
@@ -208,7 +210,18 @@ data class RecipeView(
     val counts: Counts = Counts(), val tinyWeights: Boolean = false, val servings: Double = 0.0, val servingsText: String = "",
     val scaleText: String = "1", val yieldText: String = "", val facts: List<List<String>> = emptyList(),
     val baker: BakerView? = null, val nutrition: NutritionView? = null,
+    /** The swaps on offer, line by line, and the ones in force today. */
+    val swaps: List<SwapOffer> = emptyList(), val swapped: List<SwapActive> = emptyList(),
 )
+
+@Serializable
+data class SwapOption(val id: String, val label: String, val summary: String = "", val on: Boolean = false)
+
+@Serializable
+data class SwapOffer(val line: String, val options: List<SwapOption> = emptyList())
+
+@Serializable
+data class SwapActive(val line: String, val summary: String = "")
 
 @Serializable
 data class ShopLine(

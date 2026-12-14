@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
@@ -59,6 +60,7 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -110,6 +112,7 @@ import com.au12.fond.data.IngView
 import com.au12.fond.data.Recipe
 import com.au12.fond.data.RecipeView
 import com.au12.fond.data.StepView
+import com.au12.fond.data.SwapOffer
 import com.au12.fond.data.Token
 import com.au12.fond.data.long
 import com.au12.fond.data.objOrNull
@@ -129,14 +132,15 @@ import kotlin.math.roundToInt
 
 /** Works out a recipe's view with the shared core whenever the recipe, the scale or the units change. */
 @Composable
-fun rememberView(r: Recipe?, scale: Double, system: String, weigh: Boolean): RecipeView? {
+fun rememberView(r: Recipe?, scale: Double, system: String, weigh: Boolean, swaps: Map<String, String> = emptyMap()): RecipeView? {
     val store = FondApp.instance.store
     val prefs by store.prefs.collectAsState()
     var view by remember { mutableStateOf<RecipeView?>(null) }
-    LaunchedEffect(r?.raw, scale, system, weigh, prefs.raw) {
+    LaunchedEffect(r?.raw, scale, system, weigh, prefs.raw, swaps) {
         if (r == null) return@LaunchedEffect
         val input = buildJsonObject {
             put("recipe", r.raw); put("prefs", prefs.forCore()); put("scale", scale); put("system", system); put("weigh", weigh)
+            put("swaps", buildJsonObject { for ((line, choice) in swaps) put(line, choice) })
         }
         view = runCatching { store.core.typed<RecipeView>("recipe", input) }.onFailure { store.oops(it) }.getOrNull() ?: view
     }
@@ -204,11 +208,17 @@ fun RecipeScreen(id: Long) {
     val recipe = r
     if (baker == null && recipe != null) baker = prefs.baker && recipe.baker
     KeepAwake(prefs.awake && recipe != null)
-    val v = rememberView(recipe, cook.scale, system, weigh)
+    val v = rememberView(recipe, cook.scale, system, weigh, cook.swaps)
 
     fun save(s: CookState) {
         cook = s
         app.cook.put(id, s)
+    }
+    /** Swaps a line for today, or with null (or the same swap again) puts it back. The recipe never changes. */
+    fun setSwap(line: String, choice: String?) {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        save(cook.copy(swaps = if (choice != null && cook.swaps[line] != choice) cook.swaps + (line to choice) else cook.swaps - line))
+        sheet = ""
     }
     fun setScale(x: Double) = save(cook.copy(scale = x.coerceIn(0.125, 50.0)))
     fun stepServings(d: Int) {
@@ -367,6 +377,21 @@ fun RecipeScreen(id: Long) {
                             }
                         }
                     }
+                    if (v.swapped.isNotEmpty()) {
+                        // What's swapped for today, each with Undo, and Change to pick again.
+                        Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.wash).padding(start = 12.dp, end = 2.dp, top = 2.dp, bottom = 2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.SwapHoriz, null, tint = c.bay, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Swapped for today", style = Type.small.copy(fontWeight = FontWeight.Bold), color = c.ink, modifier = Modifier.weight(1f))
+                                QuietButton("Change") { sheet = "swap" }
+                            }
+                            for (a in v.swapped) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(a.summary, style = Type.small, color = c.ink2, modifier = Modifier.padding(start = 26.dp).weight(1f))
+                                QuietButton("Undo") { setSwap(a.line, null) }
+                            }
+                        }
+                    }
                     if (showBaker) v.baker?.let { b ->
                         BakerBox(b, cook.scale, onFlour = { g -> if (b.flourBase > 0) setScale(g / b.flourBase) }, onTotal = { g -> if (b.totalBase > 0) setScale(g / b.totalBase) }, onStarter = { s ->
                             update(recipe.withExtra("starter" to JsonPrimitive(s)))
@@ -381,7 +406,10 @@ fun RecipeScreen(id: Long) {
                 }
             }
             item(key = "shopbtn") {
-                QuietButton("Add to shopping list", Modifier.padding(start = 8.dp, top = 6.dp), icon = Icons.AutoMirrored.Rounded.PlaylistAdd) { sheet = "shop" }
+                FlowRow(Modifier.padding(start = 8.dp, top = 6.dp)) {
+                    QuietButton("Add to shopping list", icon = Icons.AutoMirrored.Rounded.PlaylistAdd) { sheet = "shop" }
+                    if (v.swaps.isNotEmpty()) QuietButton("Swap an ingredient", icon = Icons.Rounded.SwapHoriz) { sheet = "swap" }
+                }
             }
             item(key = "methodh") {
                 Column(Modifier.padding(horizontal = 20.dp).padding(top = 26.dp)) {
@@ -392,7 +420,8 @@ fun RecipeScreen(id: Long) {
                         Spacer(Modifier.weight(1f))
                         if (stepTotal > 0) QuietButton("Step by step", icon = Icons.Rounded.Timer) { nav.go(Screen.Cook(id, system, weigh)) }
                     }
-                    if (cook.scale != 1.0) Text("Amounts written inside the steps are for the original recipe.", style = Type.small, color = c.ink2, modifier = Modifier.padding(top = 4.dp))
+                    if (v.swapped.isNotEmpty()) Text("Ingredients and amounts written inside the steps are the original recipe’s.", style = Type.small, color = c.ink2, modifier = Modifier.padding(top = 4.dp))
+                    else if (cook.scale != 1.0) Text("Amounts written inside the steps are for the original recipe.", style = Type.small, color = c.ink2, modifier = Modifier.padding(top = 4.dp))
                 }
             }
             items(v.steps, key = { "s${it.i}" }) { s ->
@@ -446,9 +475,10 @@ fun RecipeScreen(id: Long) {
                     Round(Icons.Rounded.MoreVert, "More") { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text("Add to shopping list") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) }, onClick = { menu = false; sheet = "shop" })
+                        if (!v?.swaps.isNullOrEmpty()) DropdownMenuItem(text = { Text("Swap an ingredient") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; sheet = "swap" })
                         DropdownMenuItem(text = { Text("Cookbooks") }, leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, null) }, onClick = { menu = false; sheet = "books" })
                         DropdownMenuItem(text = { Text("History · version ${recipe.version}") }, leadingIcon = { Icon(Icons.Rounded.History, null) }, onClick = { menu = false; nav.go(Screen.History(id)) })
-                        if (cook.ing.isNotEmpty() || cook.steps.isNotEmpty() || cook.scale != 1.0) DropdownMenuItem(text = { Text("Clear my progress") }, leadingIcon = { Icon(Icons.Rounded.RestartAlt, null) }, onClick = { menu = false; save(CookState()) })
+                        if (cook.ing.isNotEmpty() || cook.steps.isNotEmpty() || cook.scale != 1.0 || cook.swaps.isNotEmpty()) DropdownMenuItem(text = { Text("Clear my progress") }, leadingIcon = { Icon(Icons.Rounded.RestartAlt, null) }, onClick = { menu = false; save(CookState()) })
                         DropdownMenuItem(text = { Text("Open on the web") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = {
                             menu = false
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${store.api.base}/r/${recipe.id}-${recipe.slug}")))
@@ -487,6 +517,7 @@ fun RecipeScreen(id: Long) {
         "books" -> BooksSheet(recipe, onChange = { r = it }) { sheet = "" }
         "share" -> ShareSheet(recipe, me?.origin ?: store.api.base, onToken = { r = recipe.with("shareToken" to JsonPrimitive(it)) }) { sheet = "" }
         "weights" -> WeightsSheet(v) { sheet = "" }
+        "swap" -> SwapSheet(v.swaps, v.swapped.isNotEmpty(), onPick = { line, choice -> setSwap(line, choice) }, onReset = { save(cook.copy(swaps = emptyMap())); sheet = "" }) { sheet = "" }
     }
 }
 
@@ -535,11 +566,33 @@ fun IngredientRow(ing: IngView, done: Boolean, baker: Boolean, weigh: Boolean, m
         Text(ing.text, style = Type.section, color = c.ink2, modifier = modifier.padding(top = 18.dp, bottom = 4.dp))
         return
     }
+    if (ing.omit) {
+        // Left out today because of a swap: struck through, with why, and nothing to tick.
+        Column(modifier) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Rounded.Block, null, tint = c.ink3, modifier = Modifier.padding(top = 1.dp).size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        buildAnnotatedString {
+                            if (ing.measure.isNotEmpty()) { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(ing.measure) }; append(" ") }
+                            append(ing.rest)
+                        },
+                        style = Type.body.copy(textDecoration = TextDecoration.LineThrough), color = c.ink3,
+                    )
+                    Text(ing.why, style = Type.small, color = c.bay.copy(alpha = 0.85f), modifier = Modifier.padding(top = 3.dp))
+                }
+            }
+            Divider()
+        }
+        return
+    }
     val ink by animateColorAsState(if (done) c.ink3 else c.ink, label = "ing")
     Column(modifier) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onTick).padding(vertical = 11.dp), verticalAlignment = Alignment.Top) {
             TickCircle(done, modifier = Modifier.padding(top = 1.dp))
             Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
             Text(
                 buildAnnotatedString {
                     if (ing.measure.isNotEmpty()) {
@@ -551,8 +604,9 @@ fun IngredientRow(ing: IngView, done: Boolean, baker: Boolean, weigh: Boolean, m
                 },
                 style = Type.body.copy(textDecoration = if (done) TextDecoration.LineThrough else null),
                 color = ink,
-                modifier = Modifier.weight(1f),
             )
+            if (ing.why.isNotEmpty()) Text(ing.why, style = Type.small, color = c.bay.copy(alpha = if (done) 0.5f else 0.85f), modifier = Modifier.padding(top = 3.dp))
+            }
             if (weigh && ing.measurable && !ing.weighed) Text("?", style = Type.bodyBold, color = c.tomato, modifier = Modifier.padding(start = 8.dp))
             if (baker) Row(Modifier.widthIn(min = 58.dp).padding(start = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(ing.pct ?: "–", style = Type.label.copy(fontSize = 14.sp), color = if (ing.flour) c.bay else c.ink2)
@@ -716,13 +770,13 @@ private fun ShopSheet(r: Recipe, v: RecipeView, cook: CookState, onClose: () -> 
     val c = LocalFond.current
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
-    val pick = remember { mutableStateOf(v.ingredients.filter { !it.h && it.text.isNotBlank() && it.i !in cook.ing }.map { it.i }.toSet()) }
+    val pick = remember { mutableStateOf(v.ingredients.filter { !it.h && !it.omit && it.text.isNotBlank() && it.i !in cook.ing }.map { it.i }.toSet()) }
     var busy by remember { mutableStateOf(false) }
     FondSheet("Add to shopping list", onClose) {
         Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
             for (ing in v.ingredients) {
                 if (ing.h) Label(ing.text, Modifier.padding(top = 12.dp, bottom = 4.dp))
-                else if (ing.text.isNotBlank()) Row(
+                else if (ing.text.isNotBlank() && !ing.omit) Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { pick.value = if (ing.i in pick.value) pick.value - ing.i else pick.value + ing.i }.padding(vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -944,6 +998,29 @@ private fun ShareSheet(r: Recipe, origin: String, onToken: (String) -> Unit, onC
     }
 }
 
+/** Out of something? Each line Fond knows a swap for, with its choices. Tapping a choice swaps it for today. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SwapSheet(offers: List<SwapOffer>, anySwapped: Boolean, onPick: (String, String) -> Unit, onReset: () -> Unit, onClose: () -> Unit) {
+    val c = LocalFond.current
+    FondSheet("Swap an ingredient", onClose) {
+        Text("Out of something? Swap it for today and Fond works out what else changes. The recipe itself stays as written.", style = Type.body, color = c.ink2)
+        Spacer(Modifier.height(6.dp))
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            for (o in offers) {
+                Column(Modifier.padding(vertical = 10.dp)) {
+                    Text(o.line, style = Type.bodyBold, color = c.ink)
+                    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (x in o.options) ToggleChip(x.label, x.on, icon = if (x.on) Icons.Rounded.Check else null) { onPick(o.line, x.id) }
+                    }
+                }
+                Divider()
+            }
+        }
+        if (anySwapped) OutlineButton("Put everything back", Modifier.padding(top = 14.dp).fillMaxWidth(), icon = Icons.Rounded.RestartAlt, onClick = onReset)
+    }
+}
+
 @Composable
 private fun WeightsSheet(v: RecipeView, onClose: () -> Unit) {
     val c = LocalFond.current
@@ -958,7 +1035,7 @@ private fun WeightsSheet(v: RecipeView, onClose: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-            for (ing in v.ingredients) if (!ing.h && (ing.measurable || ing.grams != null)) {
+            for (ing in v.ingredients) if (!ing.h && !ing.omit && (ing.measurable || ing.grams != null)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(ing.text, style = Type.body, color = c.ink)

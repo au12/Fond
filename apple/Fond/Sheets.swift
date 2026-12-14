@@ -36,7 +36,7 @@ struct ShopSheet: View {
             ForEach(view.ingredients) { ing in
                 if ing.h {
                     SectionLabel(text: ing.text).padding(.top, 8)
-                } else if !ing.text.isEmpty {
+                } else if !ing.text.isEmpty && !ing.omit {
                     Button {
                         if pick.contains(ing.i) { pick.remove(ing.i) } else { pick.insert(ing.i) }
                     } label: {
@@ -52,7 +52,7 @@ struct ShopSheet: View {
             Button { add() } label: { Text("Add \(pick.count) to list").frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle(busy: busy)).disabled(pick.isEmpty || busy).padding(.top, 8)
         }
-        .onAppear { pick = Set(view.ingredients.filter { !$0.h && !$0.text.isEmpty && !cook.ing.contains($0.i) }.map(\.i)) }
+        .onAppear { pick = Set(view.ingredients.filter { !$0.h && !$0.omit && !$0.text.isEmpty && !cook.ing.contains($0.i) }.map(\.i)) }
     }
 
     private func add() {
@@ -320,6 +320,37 @@ struct ShareSheet: View {
     }
 }
 
+/// Out of something? Each line Fond knows a swap for, with its choices. Tapping a choice swaps it for today.
+struct SwapSheet: View {
+    var offers: [SwapOffer]
+    var anySwapped: Bool
+    var onPick: (String, String) -> Void
+    var onReset: () -> Void
+
+    var body: some View {
+        SheetFrame(title: "Swap an ingredient") {
+            Text("Out of something? Swap it for today and Fond works out what else changes. The recipe itself stays as written.")
+                .font(F.body).foregroundStyle(P.ink2)
+            ForEach(offers) { o in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(o.line).font(F.bodyBold).foregroundStyle(P.ink)
+                    Flow(spacing: 6, lineSpacing: 6) {
+                        ForEach(o.options) { x in
+                            ToggleChip(label: x.label, on: x.on, icon: x.on ? "checkmark" : nil) { onPick(o.line, x.id) }
+                        }
+                    }
+                }
+                .padding(.vertical, 6)
+                Hairline()
+            }
+            if anySwapped {
+                Button { onReset() } label: { Label("Put everything back", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }
+                    .buttonStyle(OutlineButtonStyle()).padding(.top, 6)
+            }
+        }
+    }
+}
+
 struct WeightsSheet: View {
     var view: RecipeView
 
@@ -329,7 +360,7 @@ struct WeightsSheet: View {
                  : view.counts.weighed == view.counts.measurable ? "Every measured ingredient has a weight."
                  : "\(view.counts.weighed) of \(view.counts.measurable) measured ingredients have a weight. To teach Fond the others, open the recipe on the web and tap a line marked ?.")
                 .font(F.body).foregroundStyle(P.ink2)
-            ForEach(view.ingredients.filter { !$0.h && ($0.measurable || $0.grams != nil) }) { ing in
+            ForEach(view.ingredients.filter { !$0.h && !$0.omit && ($0.measurable || $0.grams != nil) }) { ing in
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(ing.text).font(F.body).foregroundStyle(P.ink)

@@ -192,7 +192,7 @@ Turn on **Baker's %** on any recipe with flour. Every figure follows one convent
 
 ## Swapping an ingredient
 
-Out of something? **Swap an ingredient**, under the ingredients or in the **⋯** menu, lists the lines Fond knows a swap for. Pick one and the ingredients change for today: each changed line says why, and **Swapped for today** above the list undoes a swap with one tap. A swap is kept on the device with your ticks and servings, carries into cook mode, the baker's percentages and nutrition, and is forgotten after a day or with **Clear my progress**. The recipe, its history and everyone else's view stay as written.
+Out of something? **Swap an ingredient**, under the ingredients or in the **⋯** menu, lists the lines Fond knows a swap for. Pick one and the ingredients change for today: each changed line says why, and **Swapped for today** above the list undoes a swap with one tap. A swap is kept on the device with your ticks and servings, carries into cook mode, the baker's percentages and nutrition, and is forgotten after a day or with **Clear my progress**. The recipe, its history and everyone else's view stay as written. The iPhone and Android apps have the same swaps, worked out by the same code.
 
 | Swap | What changes |
 | --- | --- |

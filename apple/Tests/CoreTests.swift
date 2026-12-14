@@ -20,6 +20,22 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(v.steps[1].tokens.contains { $0.t == "timer" && $0.seconds == 2400 })
     }
 
+    func testSwapsSaltedButterAndTakesOutItsSalt() async throws {
+        let cookies: JSON = [
+            "id": 2, "title": "Cookies", "tags": [], "servings": 18, "yield": "", "prepMin": 0, "cookMin": 0, "totalMin": 0,
+            "ingredients": [["text": "1 tsp salt"], ["text": "1 cup unsalted butter"], ["text": "1 cup buttermilk"]],
+            "steps": [["text": "Stir in the buttermilk."]],
+        ]
+        let swaps: JSON = ["1 cup unsalted butter": "salted", "1 cup buttermilk": "soured-milk"]
+        let v = try await core.typed("recipe", ["recipe": cookies, "prefs": prefs, "swaps": swaps], as: RecipeView.self)
+        XCTAssertEqual(v.swapped.map(\.summary), ["Salted butter for unsalted", "Milk and lemon juice for buttermilk"])
+        XCTAssertEqual(v.ingredients[0].measure, "⅜ tsp")
+        XCTAssertTrue(v.ingredients[0].why.hasPrefix("Was 1 tsp."))
+        XCTAssertEqual(v.ingredients.map(\.i), [0, 1, 2, 1021])
+        XCTAssertTrue(v.ingredients[3].added)
+        XCTAssertEqual(v.steps[0].uses, [2, 1021])
+    }
+
     func testAddsUpTheShoppingList() async throws {
         let items: JSON = [
             ["id": 1, "text": "1 cup all-purpose flour", "checked": false, "recipeTitle": "A", "group": ""],

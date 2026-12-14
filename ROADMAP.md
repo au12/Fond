@@ -4,6 +4,7 @@ What Fond has, what might come next, and what was decided against for now (with 
 
 ## Shipped
 
+- **v3.4.1** — Swap an ingredient for today (salted and unsalted butter rebalance the salt), on the web and in the apps.
 - **v3.4.0** — Native apps for iPhone, iPad and Android, attached to each release; a revocable sign-in token for each phone.
 - **v3.3.0 – v3.3.1** — Baker's percentages read the way a bakeshop writes a formula (Gisslen, *Professional Baking*, chapter 2): a role for every ingredient, the full formula, and a four-figure Balance.
 - **v3.2.0** — Recipe editing rebuilt: rows to type into and drag, sections as a button, nothing lost when an edit is interrupted; a tidier phone layout.
@@ -17,7 +18,6 @@ What Fond has, what might come next, and what was decided against for now (with 
 
 - The web-only screens in the apps: teaching Fond an ingredient it can't weigh, choosing how a line counts in the baker's formula, the full formula sheet, printing.
 - Sharing a photo to the apps to import a recipe from it.
-- Swapping an ingredient for today in the apps (the web app has it; the maths is in `web/src/lib/swaps.ts`, free of browser code so the core can bundle it).
 
 ## Deferred
 

@@ -23,10 +23,17 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * What you've ticked off while cooking, per recipe, so a screen lock or a restart never loses your
- * place. Forgotten after a day, as on the web.
+ * place, and any ingredient swapped for today. Forgotten after a day, as on the web.
  */
 @Serializable
-data class CookState(val ing: Set<Int> = emptySet(), val steps: Set<Int> = emptySet(), val scale: Double = 1.0, val at: Long = System.currentTimeMillis())
+data class CookState(
+    val ing: Set<Int> = emptySet(),
+    val steps: Set<Int> = emptySet(),
+    val scale: Double = 1.0,
+    /** Ingredients swapped for today: the line as written → the swap's id, worked out by the shared core. */
+    val swaps: Map<String, String> = emptyMap(),
+    val at: Long = System.currentTimeMillis(),
+)
 
 class CookProgress(context: Context) {
     private val prefs = context.getSharedPreferences("cook", Context.MODE_PRIVATE)

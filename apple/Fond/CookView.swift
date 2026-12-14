@@ -71,7 +71,7 @@ struct CookView: View {
             cook = CookState.load(id)
             recipe = store.cachedRecipe(id)
             if let r = try? await store.recipe(id) { recipe = r }
-            view = await store.view(ViewKey(recipe: recipe, scale: cook.scale, system: system, weigh: weigh, prefs: store.prefs))
+            view = await store.view(ViewKey(recipe: recipe, scale: cook.scale, system: system, weigh: weigh, prefs: store.prefs, swaps: cook.swaps))
             // Pick up where you left off: the first step not yet done.
             if let v = view {
                 let steps = v.steps.filter { !$0.h && $0.n > 0 }
