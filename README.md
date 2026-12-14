@@ -1,6 +1,6 @@
 <p align="center"><img src="icon.png" width="112" alt="Fond icon"></p>
 <h1 align="center">Fond</h1>
-<p align="center">A fast, uncluttered, self-hosted recipe keeper.<br>Save, cook, plan the week, shop, and keep your recipes in cookbooks that read like books.<br>One small container. One SQLite file. No food database to babysit.</p>
+<p align="center">A fast, uncluttered, self-hosted recipe keeper.<br>Save, cook, plan the week, shop, and keep your recipes in cookbooks that read like books.<br>One small container. One SQLite file. No ingredient database to manage. Smart where it counts.</p>
 
 ![The recipe library](docs/screenshots/desktop-library.jpg)
 
