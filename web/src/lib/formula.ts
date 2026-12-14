@@ -79,7 +79,7 @@ const BAKING_OTHER = new Set(['cocoa', 'espresso-powder', 'protein-powder', 'nut
 /** A line that says it belongs to something made alongside the dough. */
 const APART_NOTE = /\bfor (?:the |an? )?(?:egg ?wash|wash|glaze|glazing|icing|frosting|filling|drizzle|syrup|soak|streusel|ganache|buttercream|caramel|sauce|assembly|tops?|decoration)\b|\bto (?:glaze|finish|fill|decorate|top|drizzle|sprinkle|dip|coat|roll)\b|\begg wash\b/;
 /** Section names for the parts of a recipe that are not the dough or batter itself. */
-const OUTSIDE = /\b(fillings?|frosting|icing|glaze|ganache|buttercream|toppings?|streusel|crumble|crumbs?(?! (?:crust|base|shell))|drizzle|syrup|soak|wash|garnish|serve|serving|finish|finishing|decorat\w*|assembl\w*|sauce|compote|curd|custard|pastry cream|cr[eè]me p[aâ]tissi[eè]re|whipped cream|chantilly|caramel|coating|rolling|dusting|sprinkling|dip|dipping|pan|tin|mou?ld)\b/i;
+export const OUTSIDE = /\b(fillings?|frosting|icing|glaze|ganache|buttercream|toppings?|streusel|crumble|crumbs?(?! (?:crust|base|shell))|drizzle|syrup|soak|wash|garnish|serve|serving|finish|finishing|decorat\w*|assembl\w*|sauce|compote|curd|custard|pastry cream|cr[eè]me p[aâ]tissi[eè]re|whipped cream|chantilly|caramel|coating|rolling|dusting|sprinkling|dip|dipping|pan|tin|mou?ld)\b/i;
 
 function chocolate(text: string, title: string): Role {
   if (/\bmelt/.test(text)) return 'other';

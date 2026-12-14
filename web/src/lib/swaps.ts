@@ -6,6 +6,7 @@
 // Everything here is pure (no Svelte, no browser), so the phone apps' core can call it as well.
 
 import { foodById, type Match } from './foods';
+import { OUTSIDE } from './formula';
 import { lookup, metricVolume, metricWeight, parseIngredient, show, usVolume, weigh, type DisplayOptions, type Parsed, type WeighOptions } from './ingredients';
 import type { Line } from './types';
 
@@ -65,6 +66,8 @@ const YEAST_LABEL: Record<Yeast, string> = { fresh: 'Fresh yeast', active: 'Acti
 const HERB = /\b(basil|parsley|thyme|oregano|rosemary|sage|dill|tarragon|marjoram|mint|cilantro|chives)\b/i;
 const FINISHING = /\b(for (?:sprinkling|finishing|topping|garnish(?:ing)?|serving|the tops?|dusting)|to (?:finish|serve|sprinkle|garnish))\b/i;
 const SELF_RISING = /self[\s-]?(?:rising|raising)\s+flour/i;
+/** A heading that names a part of the recipe ("For the crust"), not a group of ingredients ("Dry", "Butter"). */
+const PART = /^\s*(?:for|to make|make)\b/i;
 
 type Salt = 'table' | 'dc' | 'morton';
 const SALTS: Record<Salt, { food: string; name: string; label: string; short: string }> = {
@@ -366,14 +369,19 @@ export function applySwaps(lines: Line[], swaps: Swaps | undefined, o: WeighOpti
   const active: Active[] = [];
   if (!swaps || !Object.keys(swaps).length) return { rows, active };
 
-  // Which part of the recipe each line is in: the salt a butter swap changes is the salt beside it.
+  // The heading each line sits under. A heading can name a part of the recipe ("For the crust", "Frosting")
+  // or only group its ingredients ("Butter", "Dry"); the salt a butter swap changes depends on which.
   const section: number[] = [];
+  const heading = new Map<number, string>([[0, '']]);
   let s = 0;
   lines.forEach((l, i) => {
-    if (l.h) s = i + 1;
+    if (l.h) {
+      s = i + 1;
+      heading.set(s, l.text);
+    }
     section.push(s);
   });
-  const salt = new Map<number, { g: number; by: string; at: number[] }>();
+  const butters: { i: number; g: number; by: string }[] = [];
   const add = (i: number, row: Omit<Row, 'key'>) => {
     const list = adds.get(i) ?? [];
     list.push({ ...row, key: i });
@@ -393,28 +401,40 @@ export function applySwaps(lines: Line[], swaps: Swaps | undefined, o: WeighOpti
       if (!c) break;
       rows[i] = { ...rows[i], line: { text: c.text }, p: c.p, changed: true, why: c.why };
       for (const a of c.adds ?? []) add(i, { line: { text: a.text }, p: a.p, added: true, changed: true, why: a.why });
-      if (c.salt) {
-        const at = salt.get(section[i]) ?? { g: 0, by: c.by ?? '', at: [] };
-        at.g += c.salt;
-        at.by = c.by ?? at.by;
-        at.at.push(i);
-        salt.set(section[i], at);
-      }
+      if (c.salt) butters.push({ i, g: c.salt, by: c.by ?? '' });
       active.push({ line: l.text, summary: opt.summary });
       break;
     }
   });
 
-  // Salt: take out what salted butter brings, or put back what unsalted butter leaves out.
-  for (const [sec, { g, by, at }] of salt) {
-    if (Math.abs(g) < 0.05) continue;
-    const here = rows.map((r, i) => ({ r, i })).filter(({ r, i }) => section[i] === sec && !r.line.h);
-    const mains = here
-      .map(({ r, i }) => {
-        const p = r.p ?? parseIngredient(r.line.text);
-        return { i, p, g: mainSalt(p, o) };
-      })
+  // Salt: take out what salted butter brings, or put back what unsalted butter leaves out. It is the salt
+  // beside the butter: under the same heading, or, when the headings only group the ingredients
+  // ("Butter", "Dry"), the recipe's salt anywhere outside fillings, toppings and finishing.
+  const saltsIn = (inSection: (sec: number) => boolean) =>
+    rows
+      .map((r, i) => ({ r, i }))
+      .filter(({ r, i }) => !r.line.h && inSection(section[i]))
+      .map(({ r, i }) => ({ i, p: r.p ?? parseIngredient(r.line.text) }))
+      .map(({ i, p }) => ({ i, p, g: mainSalt(p, o) }))
       .filter((x): x is { i: number; p: Parsed; g: number } => x.g != null && x.g > 0);
+  const MAIN = -1;
+  const groups = new Map<number, { g: number; by: string; at: number[] }>();
+  for (const b of butters) {
+    const sec = section[b.i];
+    const name = heading.get(sec) ?? '';
+    const grouping = sec === 0 || !(PART.test(name) || OUTSIDE.test(name));
+    const key = saltsIn((x) => x === sec).length || !grouping ? sec : MAIN;
+    const at = groups.get(key) ?? { g: 0, by: b.by, at: [] };
+    at.g += b.g;
+    at.by = b.by;
+    at.at.push(b.i);
+    groups.set(key, at);
+  }
+  const inGroup = (key: number) => (x: number) => (key === MAIN ? !OUTSIDE.test(heading.get(x) ?? '') && !PART.test(heading.get(x) ?? '') : x === key);
+  for (const [key, { g, by, at }] of groups) {
+    if (Math.abs(g) < 0.05) continue;
+    const here = rows.map((r, i) => ({ r, i })).filter(({ r, i }) => !r.line.h && inGroup(key)(section[i]));
+    const mains = saltsIn(inGroup(key));
     const had = mains.reduce((t, x) => t + x.g, 0);
     if (mains.length) {
       const now = had - g;

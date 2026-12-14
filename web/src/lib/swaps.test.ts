@@ -76,6 +76,25 @@ describe('salted butter for unsalted', () => {
     expect(weigh(rows[5].p!)!.g).toBeCloseTo(3 - 57 * 0.016, 0);
   });
 
+  it('finds the salt when the headings only group the ingredients', () => {
+    const recipe = ['# Butter', '180g unsalted butter (half for browning)', '12g nonfat dry milk powder', '# Sugar', '250g sugar', '# Dry', '250g AP flour', '5g fine sea salt', '# Finishing', 'Pinch of flaky sea salt, to finish'];
+    const { rows } = swap(recipe, { '180g unsalted butter (half for browning)': 'salted' });
+    expect(read(rows[1])).toBe('180g salted butter (half for browning)');
+    expect(why(rows[1], view)).toBe('In place of unsalted butter.');
+    // 180 g of salted butter brings 2.9 g of salt, so 2.1 g of the 5 g is left.
+    expect(read(rows[7])).toBe('2.1 g fine sea salt');
+    expect(why(rows[7], view)).toBe('Was 5g. The salted butter brings about 2.9 g of salt.');
+    expect(rows[9].changed).toBeFalsy();
+  });
+
+  it('keeps a part of the recipe to itself', () => {
+    const { rows } = swap(['# For the crust', '1 cup flour', '1/2 cup unsalted butter', '# For the filling', '1/2 tsp salt'], { '1/2 cup unsalted butter': 'salted' });
+    expect(rows[4].changed).toBeFalsy();
+    expect(why(rows[2], view)).toMatch(/no salt here to take out/);
+    const frosting = swap(['2 cups flour', '1 tsp salt', '# Frosting', '1/2 cup unsalted butter', '2 cups powdered sugar'], { '1/2 cup unsalted butter': 'salted' }).rows;
+    expect(frosting[1].changed).toBeFalsy();
+  });
+
   it('says so when there is no salt to take out', () => {
     const { rows } = swap(['1 cup powdered sugar', '1/2 cup unsalted butter'], { '1/2 cup unsalted butter': 'salted' });
     expect(why(rows[1], view)).toBe('In place of unsalted butter. There is no salt here to take out, so this part will taste a little saltier.');

@@ -89,6 +89,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -290,6 +292,19 @@ fun RecipeScreen(id: Long) {
     val showBaker = baker == true && canBake
     val list = rememberLazyListState()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+    // The buttons float over the photo; once its bottom edge passes under them they become a solid bar,
+    // so nothing scrolls by behind them.
+    val density = LocalDensity.current
+    val statusTop = WindowInsets.statusBars.getTop(density)
+    val barPx = with(density) { statusTop + 52.dp.roundToPx() }
+    val solid by remember {
+        derivedStateOf {
+            val head = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            head == null || head.offset + head.size <= barPx
+        }
+    }
+    val barColor by animateColorAsState(if (solid) c.paper else Color.Transparent, label = "bar")
+    val barLine by animateColorAsState(if (solid) c.line else Color.Transparent, label = "barLine")
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = 120.dp), modifier = Modifier.fillMaxSize()) {
@@ -339,7 +354,7 @@ fun RecipeScreen(id: Long) {
                     }
                 }
             }
-            stickyHeader(key = "controls") {
+            item(key = "controls") {
                 Controls(
                     v, cook.scale, system, weigh, showBaker, canBake,
                     onStep = ::stepServings, onReset = { setScale(1.0) }, onSystem = { system = it }, onWeigh = { weigh = !weigh },
@@ -463,7 +478,11 @@ fun RecipeScreen(id: Long) {
         }
 
         // The bar over the photo: round buttons that stay readable on any picture.
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().background(barColor).drawBehind { drawLine(barLine, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+                .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Round(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { nav.back() }
             Spacer(Modifier.weight(1f))
             if (recipe != null) {

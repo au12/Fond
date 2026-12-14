@@ -124,7 +124,12 @@ private struct NewBookSheet: View {
 struct BookView: View {
     let id: Int64
     @Environment(Store.self) private var store
+    @Environment(Nav.self) private var nav
     @State private var book: Cookbook?
+    /// The book as the server sent it, so a save sends back everything this app doesn't show.
+    @State private var raw: JSON?
+    @State private var editing = false
+    @State private var confirmDelete = false
 
     var body: some View {
         ScrollView {
@@ -168,8 +173,120 @@ struct BookView: View {
         }
         .background(P.paper)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            do { book = try await store.api.call("GET", "/cookbooks/\(id)").decode(Cookbook.self) } catch { store.oops(error) }
+        .toolbar {
+            if raw != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { editing = true } label: { Label("Change cover", systemImage: "paintpalette") }
+                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete cookbook", systemImage: "trash") }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel("More")
+                }
+            }
         }
+        .sheet(isPresented: $editing) {
+            if let b = book { CoverSheet(book: b) { color, leather in await saveCover(color, leather) } }
+        }
+        .confirmationDialog("Delete “\(book?.title ?? "")”?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete cookbook", role: .destructive) { delete() }
+        } message: { Text("Its recipes stay in your library.") }
+        .task {
+            do {
+                let out = try await store.api.call("GET", "/cookbooks/\(id)")
+                raw = out
+                book = try out.decode(Cookbook.self)
+            } catch {
+                store.oops(error)
+            }
+        }
+    }
+
+    private func saveCover(_ color: String, _ leather: Int64) async -> Bool {
+        guard var body = raw?.object else { return false }
+        body.removeValue(forKey: "entries")
+        body["color"] = JSON(color)
+        body["leather"] = JSON(leather)
+        do {
+            let out = try await store.api.call("PUT", "/cookbooks/\(id)", .object(body))
+            raw = out
+            book = try out.decode(Cookbook.self)
+            try? await store.loadBooks()
+            return true
+        } catch {
+            store.oops(error)
+            return false
+        }
+    }
+
+    private func delete() {
+        Task {
+            do {
+                _ = try await store.api.call("DELETE", "/cookbooks/\(id)")
+                try? await store.loadBooks()
+                nav.back()
+                store.say("Cookbook deleted")
+            } catch {
+                store.oops(error)
+            }
+        }
+    }
+}
+
+/// The cover's colour and leather, as on the web: each New leather deals a different hide, Previous goes
+/// back one, and nothing changes until Save.
+private struct CoverSheet: View {
+    var book: Cookbook
+    var onSave: (String, Int64) async -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var color = ""
+    @State private var leather: Int64 = 0
+    @State private var passed: [Int64] = []
+    @State private var busy = false
+
+    var body: some View {
+        SheetFrame(title: "Cover") {
+            HStack(alignment: .top, spacing: 18) {
+                Cover(book: draft).frame(width: 120)
+                VStack(alignment: .leading, spacing: 12) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 10), count: 4), alignment: .leading, spacing: 10) {
+                        ForEach(COLORS, id: \.self) { k in
+                            Circle().fill(Color(hex: COVER[k]!)).frame(width: 30, height: 30)
+                                .overlay(Circle().strokeBorder(P.bay, lineWidth: k == color ? 2.5 : 0).padding(-4))
+                                .onTapGesture { color = k }
+                                .accessibilityLabel(k)
+                        }
+                    }
+                    Button {
+                        passed.append(leather)
+                        leather = Int64.random(in: 1...4_294_967_295)
+                    } label: { Label("New leather", systemImage: "arrow.clockwise") }
+                        .buttonStyle(OutlineButtonStyle())
+                    if !passed.isEmpty {
+                        Button { leather = passed.removeLast() } label: { Label("Previous", systemImage: "arrow.uturn.backward") }
+                            .buttonStyle(QuietButtonStyle())
+                    }
+                }
+            }
+            Text("Each press deals a different hide. The cover only changes when you save.").font(F.small).foregroundStyle(P.ink3)
+            Button {
+                busy = true
+                Task {
+                    if await onSave(color, leather) { dismiss() }
+                    busy = false
+                }
+            } label: { Text("Save cover").frame(maxWidth: .infinity) }
+                .buttonStyle(PrimaryButtonStyle(busy: busy)).disabled(busy || (color == book.color && leather == book.leather))
+        }
+        .onAppear {
+            color = book.color
+            leather = book.leather
+        }
+    }
+
+    private var draft: Cookbook {
+        var b = book
+        b.color = color.isEmpty ? book.color : color
+        b.leather = leather == 0 ? book.leather : leather
+        return b
     }
 }

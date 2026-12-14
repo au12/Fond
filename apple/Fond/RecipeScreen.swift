@@ -94,7 +94,7 @@ struct RecipeScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let r = recipe {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     intro(r)
                     Section {
                         if let v = view { details(r, v) }

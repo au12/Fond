@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.4.2 — 2026-12-14
+
+- **Swaps find the salt in recipes grouped by ingredient.** A recipe with headings like “Butter”, “Dry” and “Finishing” had its salted butter under one heading and its salt under another, so Fond said there was no salt to take out. Headings that only group ingredients now count as one recipe: the salt goes down wherever it is, leaving finishing salt alone. Headings that name a part of the recipe (“For the crust”, “Frosting”) still keep their salt to themselves.
+- **Cookbooks in the apps:** **Change cover** picks the colour and deals a new leather, with **Previous** to go back, as on the web; **Delete cookbook** removes a book and leaves its recipes in the library. Both are in the cookbook's menu.
+- **Android:** the servings and units no longer stick to the top of a recipe as you scroll. The buttons over the photo turn into a solid bar once the photo has scrolled under them, so nothing shows behind them.
+- **iPhone:** the servings and units no longer stick to the top of a recipe as you scroll.
+
 ## v3.4.1 — 2026-12-13
 
 - **Swap an ingredient for today.** Out of unsalted butter? Swap in salted butter and Fond takes the salt it brings out of the recipe's salt (about 1.6% of the butter's weight), or says to leave the salt out when the butter brings as much. Unsalted butter in place of salted puts that salt back, on the salt line or a new one. Kosher and table salt, instant, active dry and fresh yeast, buttermilk (milk and lemon juice), brown sugar (white sugar and molasses), self-rising flour (all-purpose flour, baking powder and salt), and fresh or dried herbs swap as well. Under the ingredients, or in the ⋯ menu.

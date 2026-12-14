@@ -33,6 +33,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +79,8 @@ import com.au12.fond.data.Cookbook
 import com.au12.fond.data.json
 import com.au12.fond.data.objOrNull
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
@@ -215,15 +225,33 @@ fun BookScreen(id: Long) {
     val nav = LocalNav.current
     val books by store.books.collectAsState()
     val cards by store.cards.collectAsState()
+    val scope = rememberCoroutineScope()
     var book by remember { mutableStateOf(books.firstOrNull { it.id == id }) }
+    // The book as the server sent it, so a save sends back everything this app doesn't show.
+    var raw by remember { mutableStateOf<JsonObject?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(id) {
-        runCatching { book = json.decodeFromJsonElement<Cookbook>(store.api.call("GET", "/cookbooks/$id").objOrNull()!!) }.onFailure { store.oops(it) }
+        runCatching {
+            val o = store.api.call("GET", "/cookbooks/$id").objOrNull()!!
+            raw = o
+            book = json.decodeFromJsonElement<Cookbook>(o)
+        }.onFailure { store.oops(it) }
     }
     val b = book
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 60.dp)) {
         item {
-            Row(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { nav.back() }
+                Spacer(Modifier.weight(1f))
+                if (b != null && raw != null) Box {
+                    IconBtn(Icons.Rounded.MoreVert, "More") { menu = true }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text("Change cover") }, leadingIcon = { Icon(Icons.Rounded.Palette, null) }, onClick = { menu = false; editing = true })
+                        DropdownMenuItem(text = { Text("Delete cookbook", color = c.tomato) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = c.tomato) }, onClick = { menu = false; confirmDelete = true })
+                    }
+                }
             }
         }
         if (b == null) return@LazyColumn
@@ -252,5 +280,76 @@ fun BookScreen(id: Long) {
             }
         }
         if (entries.isEmpty()) item { Text("No recipes in this cookbook yet. Add one from a recipe’s menu, under Cookbooks.", style = Type.body, color = c.ink2, modifier = Modifier.padding(20.dp)) }
+    }
+    val source = raw
+    if (editing && b != null && source != null) CoverSheet(b, onClose = { editing = false }) { color, leather ->
+        scope.launch {
+            try {
+                val body = JsonObject(source - "entries" + mapOf("color" to JsonPrimitive(color), "leather" to JsonPrimitive(leather)))
+                val out = store.api.call("PUT", "/cookbooks/$id", body).objOrNull()!!
+                raw = out
+                book = json.decodeFromJsonElement<Cookbook>(out)
+                editing = false
+                runCatching { store.loadBooks() }
+            } catch (e: Exception) {
+                store.oops(e)
+            }
+        }
+    }
+    if (confirmDelete && b != null) AlertDialog(
+        onDismissRequest = { confirmDelete = false }, containerColor = c.paper,
+        title = { Text("Delete “${b.title}”?") },
+        text = { Text("Its recipes stay in your library.") },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmDelete = false
+                scope.launch {
+                    try {
+                        store.api.call("DELETE", "/cookbooks/$id")
+                        runCatching { store.loadBooks() }
+                        nav.back()
+                        store.toast("Cookbook deleted")
+                    } catch (e: Exception) {
+                        store.oops(e)
+                    }
+                }
+            }) { Text("Delete", color = c.tomato) }
+        },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+    )
+}
+
+/**
+ * The cover's colour and leather, as on the web: each New leather deals a different hide, Previous goes
+ * back one, and nothing changes until Save.
+ */
+@Composable
+private fun CoverSheet(book: Cookbook, onClose: () -> Unit, onSave: (String, Long) -> Unit) {
+    val c = LocalFond.current
+    var color by remember { mutableStateOf(book.color) }
+    var leather by remember { mutableStateOf(book.leather) }
+    var passed by remember { mutableStateOf(listOf<Long>()) }
+    FondSheet("Cover", onClose) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Cover(book.copy(color = color, leather = leather), Modifier.width(120.dp))
+            Spacer(Modifier.width(18.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (row in COLORS.chunked(4)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (k in row) Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(Color(COVER[k]!!)).then(if (k == color) Modifier.border(2.dp, c.bay, CircleShape).padding(3.dp).border(2.dp, c.paper, CircleShape) else Modifier).clickable { color = k },
+                    )
+                }
+                OutlineButton("New leather", icon = Icons.Rounded.Refresh) {
+                    passed = passed + leather
+                    leather = (1..Int.MAX_VALUE).random().toLong()
+                }
+                if (passed.isNotEmpty()) QuietButton("Previous", icon = Icons.AutoMirrored.Rounded.Undo) {
+                    leather = passed.last()
+                    passed = passed.dropLast(1)
+                }
+            }
+        }
+        Text("Each press deals a different hide. The cover only changes when you save.", style = Type.small, color = c.ink3, modifier = Modifier.padding(top = 12.dp))
+        PrimaryButton("Save cover", Modifier.padding(top = 16.dp).fillMaxWidth(), enabled = color != book.color || leather != book.leather) { onSave(color, leather) }
     }
 }

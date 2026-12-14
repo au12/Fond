@@ -4,6 +4,7 @@ What Fond has, what might come next, and what was decided against for now (with 
 
 ## Shipped
 
+- **v3.4.2** — Swaps find the salt in recipes grouped by ingredient; change a cookbook's cover or delete it in the apps; recipe controls no longer stick to the top in the apps.
 - **v3.4.1** — Swap an ingredient for today (salted and unsalted butter rebalance the salt), on the web and in the apps.
 - **v3.4.0** — Native apps for iPhone, iPad and Android, attached to each release; a revocable sign-in token for each phone.
 - **v3.3.0 – v3.3.1** — Baker's percentages read the way a bakeshop writes a formula (Gisslen, *Professional Baking*, chapter 2): a role for every ingredient, the full formula, and a four-figure Balance.
