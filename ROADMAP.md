@@ -4,6 +4,7 @@ What Fond has, what might come next, and what was decided against for now (with 
 
 ## Shipped
 
+- **v3.4.3** — Fixes found by fuzzing: thousands separators, compound measures (“1 lb 8 oz”), temperature ranges and freezer temperatures, and a damaged backup can no longer empty the library on restore.
 - **v3.4.2** — Swaps find the salt in recipes grouped by ingredient; change a cookbook's cover or delete it in the apps; recipe controls no longer stick to the top in the apps.
 - **v3.4.1** — Swap an ingredient for today (salted and unsalted butter rebalance the salt), on the web and in the apps.
 - **v3.4.0** — Native apps for iPhone, iPad and Android, attached to each release; a revocable sign-in token for each phone.

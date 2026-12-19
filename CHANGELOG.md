@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.4.3 — 2026-12-19
+
+Fixes found by fuzzing: throwing hundreds of thousands of odd recipes, pages, backups and requests at Fond to see what breaks. The web app and both phone apps share the recipe maths, so the fixes reach all three.
+
+- **“1,000 g flour” is a thousand grams.** The comma was read as a decimal point, so the line weighed 1 g, “2 cups (1,000 g) flour” showed 1 g in metric, and baker's percentages were thrown off. “1,5 kg” still reads as a kilo and a half.
+- **“1 lb 8 oz” and “1 cup 2 tbsp” are one measure.** The second amount used to drop into the ingredient's name (“8 oz flour”), so the weight came out short. A smaller unit straight after now counts as “plus”: 1 lb 8 oz is 680 g.
+- **Temperature ranges convert whole.** “Bake at 350–375°F” read in Celsius showed “350-190°C”; it now shows 175–190°C.
+- **Freezer temperatures keep their minus sign.** “-40°F” came out as “-5°C”. Below-zero temperatures convert when the unit is written.
+- **No more “425°F (425°F)”.** When a recipe gives both units, as in “425°F (220°C)”, neither is converted, whichever you read in.
+- Odd amounts no longer print nonsense: “1 cup minus 2 cups” showed negative millilitres, a zero amount weighed “NaN g”, and a typo like “1 1/0” read as infinity.
+- **Restoring a damaged backup can't empty the library.** A fond.json with a blank entry in it stopped the restore partway; with **Replace** it had already cleared the library first. Blank entries are now skipped, and **Replace** leaves the library alone when the backup holds no recipes.
+- Mealie and Tandoor imports keep tiny amounts (they printed as “0”), and very large ones no longer turn negative. Cooking times read from recipe pages are kept within sense.
+- Paprika imports read one recipe at a time instead of holding the whole export in memory.
+
 ## v3.4.2 — 2026-12-14
 
 - **Swaps find the salt in recipes grouped by ingredient.** A recipe with headings like “Butter”, “Dry” and “Finishing” had its salted butter under one heading and its salt under another, so Fond said there was no salt to take out. Headings that only group ingredients now count as one recipe: the salt goes down wherever it is, leaving finishing salt alone. Headings that name a part of the recipe (“For the crust”, “Frosting”) still keep their salt to themselves.
