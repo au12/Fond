@@ -177,10 +177,10 @@ func cleanLines(in []Line, max, maxLen int) []Line {
 		if l.H {
 			t = strings.TrimRight(CleanLine(t), ":")
 		}
-		if t == "" {
+		if t = clip(t, maxLen); t == "" {
 			continue
 		}
-		out = append(out, Line{Text: clip(t, maxLen), H: l.H})
+		out = append(out, Line{Text: t, H: l.H})
 		if len(out) == max {
 			break
 		}
@@ -196,7 +196,8 @@ func clip(s string, n int) string {
 	for len(s) > 0 && !utf8.ValidString(s[max(0, len(s)-4):]) && !utf8.ValidString(s) {
 		s = s[:len(s)-1]
 	}
-	return s
+	// Don't leave the cut on a space: the next save would trim it and see a change.
+	return strings.TrimRightFunc(s, unicode.IsSpace)
 }
 
 func bound(n int) int {

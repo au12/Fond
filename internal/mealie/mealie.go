@@ -132,10 +132,22 @@ func Quantity(q float64, fraction bool) string {
 	if q <= 0 {
 		return ""
 	}
+	if math.IsInf(q, 0) || math.IsNaN(q) {
+		return ""
+	}
 	whole := math.Floor(q)
 	frac := q - whole
-	if frac < 0.005 {
+	if whole >= 1e15 { // past exact integers; also keeps int() from overflowing
+		return strconv.FormatFloat(whole, 'f', -1, 64)
+	}
+	if frac < 0.005 && whole > 0 {
 		return strconv.Itoa(int(whole))
+	}
+	if whole == 0 && q < 0.005 { // a pinch measured in kilos: keep the digits rather than printing "0"
+		if q < 1e-6 {
+			return ""
+		}
+		return strconv.FormatFloat(q, 'f', -1, 64)
 	}
 	if fraction {
 		for _, d := range []int{2, 3, 4, 8, 5, 6, 10, 16} {

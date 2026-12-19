@@ -120,3 +120,37 @@ describe('steps', () => {
     expect(v[0].converted).toBe(false);
   });
 });
+
+// Bugs found by fuzzing (src/lib/fuzz.test.ts).
+describe('fuzz regressions', () => {
+  const temps = (text: string, to: 'C' | 'F') => tokenize(text, to).map((x: any) => (x.t === 'temp' ? `[${x.shown}]` : x.v)).join('');
+  it('reads thousands separators', () => {
+    expect(p('1,000 g flour').qty).toBe(1000);
+    expect(p('1,5 kg flour').qty).toBe(1.5);
+    expect(p('2 cups (1,000 g) flour').alt?.qty).toBe(1000);
+  });
+  it('reads compound measures', () => {
+    const a = p('1 lb 8 oz flour');
+    expect([a.qty, a.unit?.key, a.more.map((m) => [m.qty, m.unit.key]), a.rest]).toEqual([1, 'lb', [[8, 'oz']], 'flour']);
+    expect(p('1 cup 2 tbsp milk').more.length).toBe(1);
+    expect(p('1 oz 2 lb x').more.length).toBe(0);
+    expect(p('1 cup 2% milk').rest).toBe('2% milk');
+    expect(s('1 lb 8 oz flour', { system: 'metric' })).toBe('680 g flour');
+  });
+  it('never measures out nothing or less', () => {
+    expect(s('1 cup minus 2 cups flour', { system: 'metric' })).not.toMatch(/-/);
+    expect(p('1 1/0 cups flour').qty).toBe(1);
+    expect(s('0 ml unsalted butter', { weigh: true })).not.toMatch(/NaN/);
+    expect(s('1/0 ml unsalted butter', { system: 'metric', weigh: true })).not.toMatch(/NaN/);
+  });
+  it('converts temperature ranges and freezer temperatures', () => {
+    expect(temps('Bake at 350-375°F', 'C')).toBe('Bake at [175–190°C]');
+    expect(temps('Fry at 350 to 375 degrees F', 'C')).toBe('Fry at [175–190°C]');
+    expect(temps('Bake at -40°F', 'C')).toBe('Bake at [-40°C]');
+    expect(temps('Freeze at -18°C (0°F)', 'F')).toBe('Freeze at [-18°C] (0°F)');
+  });
+  it('leaves a temperature alone when the author gave both', () => {
+    expect(temps('Preheat to 425°F (220°C)', 'F')).toBe('Preheat to [425°F] ([220°C])');
+    expect(temps('Preheat to 220°C / 425°F', 'C')).toBe('Preheat to [220°C] / [425°F]');
+  });
+});

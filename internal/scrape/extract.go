@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"html"
+	"math"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -288,7 +289,10 @@ func ParseMinutes(v any) int {
 	case string:
 		s = t
 	case float64:
-		return int(t)
+		if t > 0 && t < maxMinutes {
+			return int(t + 0.5)
+		}
+		return 0
 	case map[string]any: // {"@type":"Duration","maxValue":"PT30M"}
 		for _, k := range []string{"maxValue", "value", "minValue", "@value"} {
 			if m := ParseMinutes(t[k]); m > 0 {
@@ -311,7 +315,7 @@ func ParseMinutes(v any) int {
 	if m := reISO.FindStringSubmatch(strings.ReplaceAll(s, " ", "")); m != nil && len(s) > 1 {
 		f := func(i int) float64 { x, _ := strconv.ParseFloat(m[i], 64); return x }
 		total := f(1)*7*24*60 + f(2)*24*60 + f(3)*60 + f(4) + f(5)/60
-		if total > 0 {
+		if total > 0 && total < maxMinutes {
 			return int(total + 0.5)
 		}
 		return 0
@@ -332,21 +336,33 @@ func ParseMinutes(v any) int {
 	}
 	if total == 0 {
 		if n, err := strconv.Atoi(s); err == nil { // bare number means minutes
-			return n
+			return max(0, min(n, maxMinutes))
 		}
 		if hh, mm, ok := strings.Cut(s, ":"); ok { // "1:30"
 			h, e1 := strconv.Atoi(hh)
 			m, e2 := strconv.Atoi(mm)
-			if e1 == nil && e2 == nil {
+			if e1 == nil && e2 == nil && h >= 0 && m >= 0 && m < 60 && h < 24*30 {
 				return h*60 + m
 			}
 		}
 	}
+	if total >= maxMinutes {
+		return 0
+	}
 	return int(total + 0.5)
 }
 
+// maxMinutes bounds a duration: past a month it's a misreading, not a recipe.
+const maxMinutes = 60 * 24 * 31
+
+var reThousands = regexp.MustCompile(`^\d{1,3}(?:,\d{3})+$`)
+
 func parseNumber(s string) float64 {
-	s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
+	s = strings.TrimSpace(s)
+	if reThousands.MatchString(s) { // "1,000"
+		s = strings.ReplaceAll(s, ",", "")
+	}
+	s = strings.ReplaceAll(s, ",", ".")
 	if f, ok := fracRunes[s]; ok {
 		return f
 	}
@@ -403,7 +419,9 @@ func ParseYield(v any) (string, float64) {
 	}
 	n := 0.0
 	if m := reFirstNum.FindString(best); m != "" {
-		n = parseNumber(m)
+		if n = parseNumber(m); math.IsInf(n, 0) || math.IsNaN(n) {
+			n = 0
+		}
 	}
 	for _, p := range []string{"Makes ", "makes ", "Yield: ", "Yields ", "yields ", "Serves ", "serves ", "Servings: "} {
 		if strings.HasPrefix(best, p) {

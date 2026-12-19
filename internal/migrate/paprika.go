@@ -19,14 +19,15 @@ import (
 // Paprika exports a .paprikarecipes file: a zip of .paprikarecipe entries, each gzipped JSON with the photo inside.
 
 func importPaprika(file string, sink Sink) error {
-	var blobs [][]byte
+	// Each entry is read only when its turn comes, so a big export (or a zip of zip bombs) never sits in memory whole.
+	var blobs []func() []byte
 	if zr, err := zip.OpenReader(file); err == nil {
 		defer zr.Close()
 		files := append([]*zip.File{}, zr.File...)
 		sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
 		for _, f := range files {
 			if !skipName(f.Name) && strings.HasSuffix(strings.ToLower(f.Name), ".paprikarecipe") {
-				blobs = append(blobs, readAll(f))
+				blobs = append(blobs, func() []byte { return readAll(f) })
 			}
 		}
 	} else {
@@ -34,14 +35,14 @@ func importPaprika(file string, sink Sink) error {
 		if err != nil {
 			return err
 		}
-		blobs = append(blobs, b)
+		blobs = append(blobs, func() []byte { return b })
 	}
 	if len(blobs) == 0 {
 		return errors.New("no Paprika recipes were found in this file")
 	}
-	for i, b := range blobs {
+	for i, read := range blobs {
 		var m obj
-		if json.Unmarshal(gunzip(b), &m) != nil {
+		if json.Unmarshal(gunzip(read()), &m) != nil {
 			continue
 		}
 		rec, img := fromPaprika(m)

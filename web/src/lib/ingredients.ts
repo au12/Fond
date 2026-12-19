@@ -105,14 +105,18 @@ const RE_ALT = new RegExp(String.raw`^\s*(?:\(|/|,?\s*or\s+)\s*(?:about\s+|appro
 const RE_ALT_CLOSED = new RegExp(String.raw`^\s*\(\s*(?:about\s+|approx\.?\s+|~\s*)?(${NUM})\s*-?\s*([a-zA-Z.]+)\s*\)`, 'i');
 const RE_SIZE = new RegExp(String.raw`^\s*(\(\s*(?:about\s+)?${NUM}(?:\s*(?:-|–|to)\s*${NUM})?\s*-?\s*[a-zA-Z.]+(?:\s+oz\.?)?\s*\)|${NUM}\s*-?\s*(?:ounces?|oz\.?|grams?|g|ml|lbs?|pounds?|kg|litres?|liters?|l)\b)\s*`, 'i');
 // "1 cup plus 2 tablespoons", "1 cup minus 1 tbsp"
-const RE_MORE = new RegExp(String.raw`^\s*(plus|\+|and|minus|less)\s+(${NUM})\s*`, 'i');
+// "1 lb 8 oz", "1 cup 2 tbsp": a smaller unit straight after counts as "plus".
+const RE_MORE = new RegExp(String.raw`^\s*(?:(plus|\+|and|minus|less)\s+)?(${NUM})\s*`, 'i');
 // "juice of 1 lemon", "zest of 2 limes"
 const RE_YIELD = new RegExp(String.raw`^(?:the\s+)?(juice|zest)\s+(?:of|from)\s+(${NUM}|an?|one|half an?)\s+(?:(small|medium|large)\s+)?([a-z]+?)s?\b(.*)$`, 'i');
 
 export function toNumber(s: string): number {
-  s = s.trim().replace(',', '.');
+  s = s.trim();
+  // "1,000 g" is a thousand grams; "1,5 kg" is a kilo and a half.
+  if (/^\d{1,3}(?:,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+  s = s.replace(',', '.');
   const mixed = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
-  if (mixed) return +mixed[1] + +mixed[2] / +mixed[3];
+  if (mixed) return +mixed[1] + (+mixed[3] ? +mixed[2] / +mixed[3] : 0);
   const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
   if (frac) return +frac[2] ? +frac[1] / +frac[2] : 0;
   return parseFloat(s) || 0;
@@ -223,11 +227,20 @@ export function parseIngredient(text: string): Parsed {
   }
   if (p.unit && p.unit.kind !== 'other') {
     // "1 cup plus 2 tablespoons flour"
+    let total = p.qty * p.unit.base;
+    let smallest = p.unit.base;
     for (let more = s.match(RE_MORE); more; more = s.match(RE_MORE)) {
       const mu = matchUnit(s.slice(more[0].length));
       if (!mu || mu.unit.kind !== p.unit.kind) break;
-      const sign = /minus|less/i.test(more[1]) ? -1 : 1;
-      p.more.push({ qty: sign * toNumber(more[2]), unit: mu.unit });
+      // Without a "plus", only a smaller unit continues the measure: "1 lb 8 oz", never "1 oz 2 lb".
+      if (!more[1] && mu.unit.base >= smallest) break;
+      const sign = /minus|less/i.test(more[1] ?? '') ? -1 : 1;
+      const q = sign * toNumber(more[2]);
+      // "1 cup minus 2 cups" can't be measured out; leave it in the words.
+      if (total + q * mu.unit.base <= 0) break;
+      total += q * mu.unit.base;
+      smallest = Math.min(smallest, mu.unit.base);
+      p.more.push({ qty: q, unit: mu.unit });
       s = s.slice(more[0].length + mu.len);
     }
     const alt = s.match(RE_ALT);
@@ -371,7 +384,8 @@ function trimNum(n: number, places = 2): string {
 
 /** 1.5 → "1½"; falls back to decimals when no tidy fraction is close. */
 export function formatNumber(n: number, fractions: boolean): string {
-  if (n <= 0) return '0';
+  if (!(n > 0)) return '0';
+  if (!Number.isFinite(n)) return '∞';
   if (!fractions) return trimNum(n, n < 10 ? 2 : 1);
   const whole = Math.floor(n + 1e-9);
   const frac = n - whole;
@@ -543,7 +557,8 @@ export function show(p: Parsed, o: DisplayOptions): Shown {
     out.basis = basisFor(p, w, o);
   }
   const byVolume = unit?.kind === 'volume';
-  const dens = byVolume && w?.how === 'density' ? w.g / volumeOf(p) : null;
+  const vol = byVolume ? volumeOf(p) : 0;
+  const dens = byVolume && w?.how === 'density' && vol > 0 ? w.g / vol : null;
   out.measurable = !(m?.skip) && (unit?.kind === 'weight' || byVolume || !!w);
   out.weighed = out.measurable && !!w;
 
@@ -560,7 +575,7 @@ export function show(p: Parsed, o: DisplayOptions): Shown {
   // What do we want to end up with?
   let target: 'keep' | 'metric-w' | 'metric-v' | 'us-w' | 'us-v' = 'keep';
   const spoon = unit?.key === 'tsp' || unit?.key === 'tbsp';
-  const canWeigh = byVolume && !!w && (w.how === 'density' || w.how === 'author');
+  const canWeigh = byVolume && !!w && (w.how === 'density' ? dens != null : w.how === 'author');
   if (unit && unit.kind !== 'other') {
     if (o.system === 'metric') {
       if (unit.kind === 'weight') target = unit.system === 'us' ? 'metric-w' : 'keep';

@@ -149,6 +149,16 @@ func (s *Server) restoreFond(file, mode string, j *Job) error {
 	if b.Version > 3 {
 		return fmt.Errorf("this backup was made by a newer Fond (format %d); update Fond and try again", b.Version)
 	}
+	// A hand-edited or damaged fond.json can hold nulls; drop them before anything is touched.
+	b.Recipes = dropNil(b.Recipes)
+	b.Cookbooks = dropNil(b.Cookbooks)
+	b.FoodRules = dropNil(b.FoodRules)
+	for k, v := range b.History {
+		b.History[k] = dropNil(v)
+	}
+	if mode == "replace" && len(b.Recipes) == 0 {
+		return errors.New("this backup holds no recipes, so the library was left as it was")
+	}
 	st := s.store
 
 	var oldImages []string
@@ -332,6 +342,16 @@ func (s *Server) restoreFond(file, mode string, j *Job) error {
 	}
 	j.Progress(total, total, "")
 	return nil
+}
+
+func dropNil[T any](in []*T) []*T {
+	out := in[:0]
+	for _, x := range in {
+		if x != nil {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 // findSame finds a recipe already in the library that a backup's recipe is a copy of.

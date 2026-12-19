@@ -12,7 +12,8 @@ const RE_TIME = new RegExp(
   String.raw`\b(${N})(?:\s*(?:-|–|—|to|or)\s*(${N}))?[\s-]*(?:more\s+|additional\s+|further\s+|full\s+)?${UNIT}\b(?:\s*(?:and\s+|,\s*)?(${N})[\s-]*${UNIT}\b)?`,
   'gi',
 );
-const RE_TEMP = /(\d{2,3})\s*(?:°|º|˚|degrees?)\s*([FC])?(?![a-z])|\b(\d{3})\s*([FC])\b/gi;
+// Groups: 1 minus sign, 2 value, 3 top of a range, 4 unit | 5 value, 6 unit ("350F").
+const RE_TEMP = /(?<![\d.])([-−])?(\d{2,3})(?:\s*(?:-|–|to)\s*(\d{2,3}))?\s*(?:°|º|˚|degrees?)\s*([FC])?(?![a-z])|\b(\d{3})\s*([FC])\b/gi;
 
 function num(s: string): number {
   s = s.trim().toLowerCase();
@@ -58,19 +59,27 @@ export function tokenize(text: string, temp: 'original' | 'C' | 'F' = 'original'
     hits.push({ i: m.index!, len: m[0].length, tok: { t: 'timer', v: m[0], seconds: Math.round(seconds) } });
   }
   for (const m of text.matchAll(RE_TEMP)) {
-    const value = +(m[1] ?? m[3]);
-    let unit = (m[2] ?? m[4])?.toUpperCase() as 'F' | 'C' | undefined;
-    if (!unit) unit = value > 260 ? 'F' : 'C';
-    if (value < 30 || value > 600) continue;
+    const neg = !!m[1];
+    const lo = +(m[2] ?? m[5]);
+    const hi = m[3] ? +m[3] : null;
+    let unit = (m[4] ?? m[6])?.toUpperCase() as 'F' | 'C' | undefined;
+    // Freezer temperatures ("-18°C") only count with the unit written out.
+    if (neg ? !unit || lo > 60 : lo < 30 || lo > 600) continue;
+    if (hi != null && (hi <= lo || hi > 600)) continue;
+    if (!unit) unit = (hi ?? lo) > 260 ? 'F' : 'C';
+    const value = neg ? -lo : lo;
     const i = m.index!;
     if (hits.some((h) => i < h.i + h.len && h.i < i + m[0].length)) continue;
     let shown = m[0];
     let converted = false;
     if (temp !== 'original' && temp !== unit) {
       // Skip when the author already gives the other unit right after, e.g. "350°F (175°C)".
+      // ...or just before, e.g. the "(220°C)" in "425°F (220°C)" for someone reading in Fahrenheit.
       const after = text.slice(i + m[0].length, i + m[0].length + 14);
-      if (!new RegExp(String.raw`\d{2,3}\s*(?:°|º|˚)?\s*${temp}\b`).test(after)) {
-        shown = `${convertTemp(value, unit)}°${temp}`;
+      const before = text.slice(Math.max(0, i - 20), i);
+      const given = new RegExp(String.raw`[-−]?\d{1,3}\s*(?:°|º|˚)?\s*${temp}\b`);
+      if (!given.test(after) && !new RegExp(given.source + String.raw`\s*[(/,]?\s*$`).test(before)) {
+        shown = `${convertTemp(value, unit)}${hi != null ? '–' + convertTemp(hi, unit) : ''}°${temp}`;
         converted = true;
       }
     }
